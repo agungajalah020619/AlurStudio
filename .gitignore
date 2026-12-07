@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-electron/
+release/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+.ccproj-temp/
+test-results/
+playwright-report/
