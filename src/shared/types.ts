@@ -1,5 +1,8 @@
 export type MediaKind = 'video' | 'audio' | 'image';
 
+/** Everything that can appear as a clip; text and sticker clips have no media asset. */
+export type ClipKind = MediaKind | 'text' | 'sticker';
+
 export type AspectRatioPreset = '16:9' | '9:16' | '1:1' | '4:3';
 
 export type WorkspaceTab =
@@ -52,11 +55,30 @@ export interface ClipAudioSettings {
   fadeOut: number;
 }
 
+export interface TextClipStyle {
+  content: string;
+  /** Font size in px measured on a 1080px-tall canvas; the preview scales it to the stage */
+  fontSize: number;
+  color: string;
+  bold: boolean;
+  italic: boolean;
+  align: 'left' | 'center' | 'right';
+  /** CSS color, or 'transparent' for no background box */
+  backgroundColor: string;
+}
+
+export interface StickerClipData {
+  glyph: string;
+  /** Glyph size in px measured on a 1080px-tall canvas */
+  size: number;
+}
+
 export interface TimelineClip {
   id: string;
+  /** Reference into mediaPool; empty string for text and sticker clips */
   assetId: string;
   trackId: string;
-  kind: MediaKind;
+  kind: ClipKind;
   name: string;
   /** Timeline start offset in seconds */
   startTime: number;
@@ -68,6 +90,10 @@ export interface TimelineClip {
   speed: number;
   transform: ClipTransform;
   audio: ClipAudioSettings;
+  /** Present when kind === 'text' */
+  text?: TextClipStyle;
+  /** Present when kind === 'sticker' */
+  sticker?: StickerClipData;
 }
 
 export interface TimelineTrack {

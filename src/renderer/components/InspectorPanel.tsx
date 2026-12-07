@@ -1,4 +1,12 @@
-import { RotateCcw, Trash2 } from 'lucide-react';
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Bold,
+  Italic,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { resolveCanvasDimensions } from '../../core/exportPlan';
 import type {
@@ -6,6 +14,8 @@ import type {
   ClipTransform,
   MediaAsset,
   ProjectState,
+  StickerClipData,
+  TextClipStyle,
   TimelineClip,
 } from '../../shared/types';
 
@@ -17,6 +27,9 @@ interface InspectorPanelProps {
   onResetTransform: (clipId: string) => void;
   onUpdateAudio: (clipId: string, patch: Partial<ClipAudioSettings>) => void;
   onUpdateSpeed: (clipId: string, speed: number) => void;
+  onUpdateText: (clipId: string, patch: Partial<TextClipStyle>, transient?: boolean) => void;
+  onCommitTextEdit: () => void;
+  onUpdateSticker: (clipId: string, patch: Partial<StickerClipData>) => void;
   onDeleteClip: (clipId: string) => void;
 }
 
@@ -28,6 +41,9 @@ export function InspectorPanel({
   onResetTransform,
   onUpdateAudio,
   onUpdateSpeed,
+  onUpdateText,
+  onCommitTextEdit,
+  onUpdateSticker,
   onDeleteClip,
 }: InspectorPanelProps) {
   const [tab, setTab] = useState<'video' | 'audio' | 'speed'>('video');
@@ -93,7 +109,16 @@ export function InspectorPanel({
     );
   }
 
-  const effectiveTab = selectedClip.kind === 'audio' && tab === 'video' ? 'audio' : tab;
+  const isOverlayClip = selectedClip.kind === 'text' || selectedClip.kind === 'sticker';
+  const hasSpeedControl = selectedClip.kind === 'video' || selectedClip.kind === 'audio';
+  const textClip = selectedClip.kind === 'text' ? selectedClip.text : undefined;
+  const stickerClip = selectedClip.kind === 'sticker' ? selectedClip.sticker : undefined;
+  const effectiveTab =
+    selectedClip.kind === 'audio' && tab === 'video'
+      ? 'audio'
+      : isOverlayClip
+        ? 'video'
+        : tab;
 
   return (
     <aside className="cc-panel">
@@ -131,7 +156,7 @@ export function InspectorPanel({
             Audio
           </button>
         )}
-        {selectedClip.kind !== 'image' && (
+        {hasSpeedControl && (
           <button
             type="button"
             className={`cc-inspector-tab ${effectiveTab === 'speed' ? 'active' : ''}`}
@@ -145,6 +170,154 @@ export function InspectorPanel({
       <div className="cc-inspector-body">
         {effectiveTab === 'video' && selectedClip.kind !== 'audio' && (
           <>
+            {textClip && (
+              <div className="cc-prop-group">
+                <span style={{ fontWeight: 600 }}>Teks</span>
+                <label className="cc-form-field">
+                  <span>Isi Teks</span>
+                  <textarea
+                    className="cc-inspector-textarea"
+                    value={textClip.content}
+                    onChange={(e) => onUpdateText(selectedClip.id, { content: e.target.value }, true)}
+                    onBlur={() => onCommitTextEdit()}
+                  />
+                </label>
+
+                <div>
+                  <div className="cc-prop-row" style={{ marginBottom: 4 }}>
+                    <span className="cc-prop-label">Ukuran</span>
+                    <span className="cc-prop-val">{textClip.fontSize}px</span>
+                  </div>
+                  <input
+                    type="range"
+                    className="cc-slider"
+                    style={{ width: '100%' }}
+                    min={16}
+                    max={200}
+                    value={textClip.fontSize}
+                    onChange={(e) =>
+                      onUpdateText(selectedClip.id, { fontSize: Number(e.target.value) })
+                    }
+                  />
+                </div>
+
+                <div className="cc-prop-row">
+                  <span className="cc-prop-label">Gaya</span>
+                  <div className="cc-toggle-row">
+                    <button
+                      type="button"
+                      className={`cc-style-toggle ${textClip.bold ? 'active' : ''}`}
+                      aria-pressed={textClip.bold}
+                      title="Tebal"
+                      onClick={() => onUpdateText(selectedClip.id, { bold: !textClip.bold })}
+                    >
+                      <Bold size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className={`cc-style-toggle ${textClip.italic ? 'active' : ''}`}
+                      aria-pressed={textClip.italic}
+                      title="Miring"
+                      onClick={() =>
+                        onUpdateText(selectedClip.id, { italic: !textClip.italic })
+                      }
+                    >
+                      <Italic size={13} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="cc-prop-row">
+                  <span className="cc-prop-label">Perataan</span>
+                  <div className="cc-toggle-row">
+                    {(['left', 'center', 'right'] as const).map((align) => (
+                      <button
+                        key={align}
+                        type="button"
+                        className={`cc-style-toggle ${textClip.align === align ? 'active' : ''}`}
+                        aria-pressed={textClip.align === align}
+                        title={`Rata ${align === 'left' ? 'kiri' : align === 'center' ? 'tengah' : 'kanan'}`}
+                        onClick={() => onUpdateText(selectedClip.id, { align })}
+                      >
+                        {align === 'left' ? (
+                          <AlignLeft size={13} />
+                        ) : align === 'center' ? (
+                          <AlignCenter size={13} />
+                        ) : (
+                          <AlignRight size={13} />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <label className="cc-form-field">
+                  <span>Warna Teks</span>
+                  <input
+                    type="color"
+                    className="cc-color-input"
+                    value={textClip.color}
+                    onChange={(e) => onUpdateText(selectedClip.id, { color: e.target.value }, true)}
+                    onBlur={() => onCommitTextEdit()}
+                  />
+                </label>
+
+                <label className="cc-form-field">
+                  <span>Warna Latar</span>
+                  <input
+                    type="color"
+                    className="cc-color-input"
+                    value={
+                      textClip.backgroundColor === 'transparent'
+                        ? '#0b0d10'
+                        : textClip.backgroundColor
+                    }
+                    onChange={(e) =>
+                      onUpdateText(selectedClip.id, { backgroundColor: e.target.value }, true)
+                    }
+                    onBlur={() => onCommitTextEdit()}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="cc-btn-ghost"
+                  style={{ alignSelf: 'flex-start', fontSize: 11 }}
+                  onClick={() => onUpdateText(selectedClip.id, { backgroundColor: 'transparent' })}
+                >
+                  Tanpa latar
+                </button>
+              </div>
+            )}
+
+            {stickerClip && (
+              <div className="cc-prop-group">
+                <div className="cc-prop-row">
+                  <span style={{ fontWeight: 600 }}>Stiker</span>
+                  <span style={{ fontSize: 24, lineHeight: 1 }}>{stickerClip.glyph}</span>
+                </div>
+                <div>
+                  <div className="cc-prop-row" style={{ marginBottom: 4 }}>
+                    <span className="cc-prop-label">Ukuran</span>
+                    <span className="cc-prop-val">{stickerClip.size}px</span>
+                  </div>
+                  <input
+                    type="range"
+                    className="cc-slider"
+                    style={{ width: '100%' }}
+                    min={48}
+                    max={400}
+                    value={stickerClip.size}
+                    onChange={(e) =>
+                      onUpdateSticker(selectedClip.id, { size: Number(e.target.value) })
+                    }
+                  />
+                </div>
+                <p className="cc-prop-hint">
+                  Ganti stiker lewat panel Stiker di kiri; geser posisinya langsung di pratinjau.
+                </p>
+              </div>
+            )}
+
             <div className="cc-prop-group">
               <div className="cc-prop-row">
                 <span style={{ fontWeight: 600 }}>Transformasi</span>
@@ -308,7 +481,7 @@ export function InspectorPanel({
           </div>
         )}
 
-        {effectiveTab === 'speed' && selectedClip.kind !== 'image' && (
+        {effectiveTab === 'speed' && hasSpeedControl && (
           <div className="cc-prop-group">
             <div className="cc-prop-row">
               <span className="cc-prop-label">Kecepatan Putar</span>

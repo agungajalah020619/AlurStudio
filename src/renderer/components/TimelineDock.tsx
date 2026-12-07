@@ -529,11 +529,15 @@ export function TimelineDock({
                     const isSelected = selectedClipId === clip.id;
                     const filmTiles = Math.max(1, Math.ceil(widthPx / 56));
                     const stripUrls = asset?.filmstripUrls || [];
+                    const isTextClip = clip.kind === 'text';
+                    const isStickerClip = clip.kind === 'sticker';
 
                     return (
                       <div
                         key={clip.id}
-                        className={`cc-clip ${clip.kind === 'audio' ? 'audio' : ''} ${isSelected ? 'selected' : ''}`}
+                        className={`cc-clip ${clip.kind === 'audio' ? 'audio' : ''} ${
+                          isTextClip ? 'text' : ''
+                        } ${isStickerClip ? 'sticker' : ''} ${isSelected ? 'selected' : ''}`}
                         style={{ left: leftPx, width: widthPx }}
                         onMouseDown={(e) => startClipDrag(clip, e)}
                         onClick={(e) => {
@@ -563,7 +567,13 @@ export function TimelineDock({
                         )}
 
                         <div className="cc-clip-overlay-info">
-                          <span className="cc-clip-title">{clip.name}</span>
+                          <span className="cc-clip-title">
+                            {isStickerClip
+                              ? `${clip.sticker?.glyph || ''} ${clip.name}`
+                              : isTextClip
+                                ? clip.text?.content || clip.name
+                                : clip.name}
+                          </span>
                           <div style={{ display: 'flex', gap: 3, alignItems: 'center' }}>
                             {Math.abs(clip.speed - 1) > 0.05 && (
                               <span className="cc-clip-badge">{clip.speed.toFixed(1)}x</span>

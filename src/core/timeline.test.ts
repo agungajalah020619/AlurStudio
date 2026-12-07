@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   addAssetToTimeline,
+  addStickerClipToTimeline,
+  addTextClipToTimeline,
   commitHistoryState,
   createHistoryState,
   createInitialProject,
   deleteClip,
   findTargetClipAtPlayhead,
+  isTrackCompatibleWithClip,
   moveClip,
   redoHistory,
   snapTimeToTargets,
@@ -16,6 +19,8 @@ import {
   trimClipTailToPlayhead,
   undoHistory,
   updateClipSpeed,
+  updateStickerClip,
+  updateTextClip,
 } from './timeline';
 import type { MediaAsset } from '../shared/types';
 
@@ -156,5 +161,91 @@ describe('timeline operations', () => {
 
     const trimmedTail = trimClipTailToPlayhead(trimmedHead, added.clipId, 10, 6);
     expect(trimmedTail.clips[0].duration).toBe(3.5);
+  });
+
+  it('adds text clips to the overlay track at the requested time', () => {
+    const { project: proj } = addTextClipToTimeline(createInitialProject('Text'), { startTime: 2 });
+
+    expect(proj.clips).toHaveLength(1);
+    const clip = proj.clips[0];
+    expect(clip.trackId).toBe('track-overlay');
+    expect(clip.kind).toBe('text');
+    expect(clip.assetId).toBe('');
+    expect(clip.startTime).toBe(2);
+    expect(clip.duration).toBe(5);
+    expect(clip.sourceStart).toBe(0);
+    expect(clip.text?.content).toBe('Teks Anda');
+    expect(clip.name).toBe('Teks Anda');
+  });
+
+  it('applies preset styles and stacks text clips without overlapping', () => {
+    let proj = createInitialProject('TextStack');
+    proj = addTextClipToTimeline(proj, { startTime: 0, text: { fontSize: 96, bold: true } }).project;
+    proj = addTextClipToTimeline(proj, { startTime: 0 }).project;
+
+    expect(proj.clips).toHaveLength(2);
+    expect(proj.clips[0].text?.fontSize).toBe(96);
+    expect(proj.clips[1].startTime).toBe(5);
+  });
+
+  it('updates text style and splits text clips keeping zero source offsets', () => {
+    const added = addTextClipToTimeline(createInitialProject('TextSplit'), { startTime: 0 });
+
+    const styled = updateTextClip(added.project, added.clipId, { content: 'Halo', color: '#ffcc00' });
+    const styledClip = styled.clips.find((c) => c.id === added.clipId)!;
+    expect(styledClip.text?.content).toBe('Halo');
+    expect(styledClip.text?.color).toBe('#ffcc00');
+    expect(styledClip.name).toBe('Teks Anda');
+
+    const split = splitClipAtTime(styled, added.clipId, 2);
+    expect(split.rightClipId).not.toBeNull();
+    const [left, right] = split.project.clips;
+    expect(left.duration).toBe(2);
+    expect(right.startTime).toBe(2);
+    expect(right.sourceStart).toBe(0);
+    expect(right.text?.content).toBe('Halo');
+  });
+
+  it('trims text clip duration freely without source limits', () => {
+    const added = addTextClipToTimeline(createInitialProject('TextTrim'), { startTime: 0 });
+
+    const extended = trimClipEnd(added.project, added.clipId, 0, 12);
+    expect(extended.clips[0].duration).toBe(12);
+
+    const trimmed = trimClipStart(extended, added.clipId, 0, 3);
+    expect(trimmed.clips[0].startTime).toBe(3);
+    expect(trimmed.clips[0].duration).toBe(9);
+    expect(trimmed.clips[0].sourceStart).toBe(0);
+  });
+
+  it('adds sticker clips to the overlay track and updates their glyph and size', () => {
+    const added = addStickerClipToTimeline(createInitialProject('Sticker'), '🎉', { startTime: 1 });
+
+    const clip = added.project.clips[0];
+    expect(clip.trackId).toBe('track-overlay');
+    expect(clip.kind).toBe('sticker');
+    expect(clip.assetId).toBe('');
+    expect(clip.startTime).toBe(1);
+    expect(clip.sticker?.glyph).toBe('🎉');
+    expect(clip.sticker?.size).toBe(160);
+
+    const resized = updateStickerClip(added.project, added.clipId, { size: 240 });
+    expect(resized.clips[0].sticker?.size).toBe(240);
+  });
+
+  it('keeps text and sticker clips off the audio track', () => {
+    const proj = createInitialProject('Routing');
+    const audioTrack = proj.tracks.find((t) => t.kind === 'audio')!;
+    const overlayTrack = proj.tracks.find((t) => t.kind === 'overlay')!;
+
+    expect(isTrackCompatibleWithClip(audioTrack, 'text')).toBe(false);
+    expect(isTrackCompatibleWithClip(audioTrack, 'sticker')).toBe(false);
+    expect(isTrackCompatibleWithClip(overlayTrack, 'text')).toBe(true);
+    expect(isTrackCompatibleWithClip(overlayTrack, 'sticker')).toBe(true);
+
+    const added = addStickerClipToTimeline(proj, '⭐', { startTime: 0 });
+    const moved = moveClip(added.project, added.clipId, 0, 'track-audio');
+    const movedClip = moved.clips.find((c) => c.id === added.clipId)!;
+    expect(movedClip.trackId).toBe('track-overlay');
   });
 });

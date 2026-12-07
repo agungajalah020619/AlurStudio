@@ -1,7 +1,7 @@
 import { Film, FolderPlus, Image as ImageIcon, Music, Plus, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { formatDurationShort } from '../../core/exportPlan';
-import type { MediaAsset, MediaKind, WorkspaceTab } from '../../shared/types';
+import type { MediaAsset, MediaKind, TextClipStyle, WorkspaceTab } from '../../shared/types';
 
 interface MediaPanelProps {
   activeTab: WorkspaceTab;
@@ -11,6 +11,45 @@ interface MediaPanelProps {
   onImportPaths: (paths: string[]) => void;
   onImportWebFiles: (files: FileList) => void;
   onAddToTimeline: (asset: MediaAsset) => void;
+  onAddText: (style?: Partial<TextClipStyle>) => void;
+  onAddSticker: (glyph: string) => void;
+}
+
+const TEXT_PRESETS: Array<{ label: string; style: Partial<TextClipStyle> }> = [
+  { label: 'Judul', style: { content: 'Judul', fontSize: 96, bold: true } },
+  { label: 'Subjudul', style: { content: 'Subjudul', fontSize: 48, bold: false } },
+  { label: 'Teks', style: { content: 'Teks', fontSize: 36, bold: false, align: 'left' } },
+  {
+    label: 'Sorotan',
+    style: { content: 'Sorotan', fontSize: 64, bold: true, backgroundColor: '#0b0d10' },
+  },
+];
+
+const STICKER_GROUPS: Array<{ label: string; glyphs: string[] }> = [
+  { label: 'Wajah & Emosi', glyphs: ['😀', '😂', '🥹', '😍', '🤩', '😎', '🤔', '😭', '😡', '🥳'] },
+  { label: 'Tangan & Orang', glyphs: ['👍', '👏', '🙌', '🤝', '💪', '👋', '🫶', '🙏'] },
+  { label: 'Hewan & Alam', glyphs: ['🐱', '🐶', '🦋', '🌟', '🌈', '🔥', '✨', '💐'] },
+  { label: 'Simbol & Lainnya', glyphs: ['❤️', '💯', '🎉', '⭐', '🎵', '🎬', '💬', '❗'] },
+];
+
+function presetPreviewStyle(style: Partial<TextClipStyle>): React.CSSProperties {
+  const boxed =
+    style.backgroundColor !== undefined && style.backgroundColor !== 'transparent';
+  return {
+    fontSize: Math.min(26, (style.fontSize ?? 64) / 3.4),
+    fontWeight: style.bold ? 700 : 400,
+    fontStyle: style.italic ? 'italic' : 'normal',
+    textAlign: style.align ?? 'center',
+    color: style.color ?? '#ffffff',
+    backgroundColor: boxed ? style.backgroundColor : 'transparent',
+    padding: boxed ? '2px 8px' : 0,
+    borderRadius: 4,
+    lineHeight: 1.3,
+    maxWidth: '100%',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  };
 }
 
 export function MediaPanel({
@@ -21,10 +60,66 @@ export function MediaPanel({
   onImportPaths,
   onImportWebFiles,
   onAddToTimeline,
+  onAddText,
+  onAddSticker,
 }: MediaPanelProps) {
   const [filterKind, setFilterKind] = useState<'all' | MediaKind>('all');
   const [draggingOver, setDraggingOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  if (activeTab === 'text' || activeTab === 'stickers') {
+    const isTextTab = activeTab === 'text';
+    return (
+      <aside className="cc-panel">
+        <div className="cc-panel-header">
+          <span className="cc-panel-title">{isTextTab ? 'Teks' : 'Stiker'}</span>
+        </div>
+        {isTextTab ? (
+          <div className="cc-text-presets">
+            {TEXT_PRESETS.map((preset) => (
+              <button
+                key={preset.label}
+                type="button"
+                className="cc-text-preset"
+                onClick={() => onAddText(preset.style)}
+              >
+                <span className="cc-text-preset-preview" style={presetPreviewStyle(preset.style)}>
+                  {preset.label}
+                </span>
+                <span className="cc-text-preset-label">{preset.label}</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="cc-sticker-groups">
+            {STICKER_GROUPS.map((group) => (
+              <div key={group.label} className="cc-sticker-group">
+                <div className="cc-sticker-group-label">{group.label}</div>
+                <div className="cc-sticker-grid">
+                  {group.glyphs.map((glyph) => (
+                    <button
+                      key={glyph}
+                      type="button"
+                      className="cc-sticker-btn"
+                      title={`Tambah stiker ${glyph}`}
+                      onClick={() => onAddSticker(glyph)}
+                    >
+                      {glyph}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="cc-panel-hint">
+          {isTextTab
+            ? 'Klik prasetel untuk menambahkan teks di posisi playhead, lalu edit di panel kanan.'
+            : 'Klik stiker untuk menambahkannya di posisi playhead, lalu geser di pratinjau.'}
+        </p>
+      </aside>
+    );
+  }
 
   if (activeTab !== 'media' && activeTab !== 'audio') {
     return (
@@ -49,8 +144,8 @@ export function MediaPanel({
               Modul Tahap Lanjutan
             </p>
             <p style={{ fontSize: 11, lineHeight: 1.5 }}>
-              Panel ini disiapkan untuk fase berikutnya (Teks, Stiker, Efek, Transisi, dan
-              Penyesuaian Warna). Saat ini gunakan tab Media &amp; Audio.
+              Panel ini disiapkan untuk fase berikutnya (Efek, Transisi, dan Penyesuaian Warna).
+              Saat ini gunakan tab Media, Audio, Teks, &amp; Stiker.
             </p>
           </div>
         </div>

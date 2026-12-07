@@ -214,12 +214,69 @@ export function PreviewPlayer({
           style={{ width: stageSize.width, height: stageSize.height }}
         >
           {orderedClips.map((clip) => {
-            const asset = assetMap.get(clip.assetId);
             const track = trackMap.get(clip.trackId);
-            if (!asset || !track) return null;
+            if (!track) return null;
 
             const isActive =
               playhead >= clip.startTime - 0.001 && playhead < clip.startTime + clip.duration - 0.001;
+
+            if (clip.kind === 'text' || clip.kind === 'sticker') {
+              const overlayVisible = isActive && !track.hidden;
+              const overlaySelected = selectedClipId === clip.id && overlayVisible;
+              // Text and sticker sizes are stored at a 1080px-tall canvas baseline.
+              const canvasScale = stageSize.height / 1080;
+
+              return (
+                <div
+                  key={clip.id}
+                  className={`cc-stage-layer ${overlayVisible ? 'interactive' : ''}`}
+                  style={{
+                    display: overlayVisible ? 'grid' : 'none',
+                    opacity: clip.transform.opacity / 100,
+                  }}
+                  onMouseDown={(e) => startPreviewDrag(clip, e)}
+                >
+                  <div
+                    className="cc-stage-overlay-pos"
+                    style={{ transform: `translate(${clip.transform.x}%, ${clip.transform.y}%)` }}
+                  >
+                    {clip.kind === 'text' && clip.text ? (
+                      <div
+                        className={`cc-stage-text ${overlaySelected ? 'selected' : ''}`}
+                        style={{
+                          fontSize: Math.max(8, clip.text.fontSize * canvasScale),
+                          color: clip.text.color,
+                          fontWeight: clip.text.bold ? 700 : 400,
+                          fontStyle: clip.text.italic ? 'italic' : 'normal',
+                          textAlign: clip.text.align,
+                          backgroundColor:
+                            clip.text.backgroundColor === 'transparent'
+                              ? 'transparent'
+                              : clip.text.backgroundColor,
+                          transform: `scale(${clip.transform.scale}) rotate(${clip.transform.rotation}deg)`,
+                        }}
+                      >
+                        {clip.text.content}
+                      </div>
+                    ) : clip.sticker ? (
+                      <div
+                        className={`cc-stage-sticker ${overlaySelected ? 'selected' : ''}`}
+                        style={{
+                          fontSize: Math.max(12, clip.sticker.size * canvasScale),
+                          transform: `scale(${clip.transform.scale}) rotate(${clip.transform.rotation}deg)`,
+                        }}
+                      >
+                        {clip.sticker.glyph}
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              );
+            }
+
+            const asset = assetMap.get(clip.assetId);
+            if (!asset) return null;
+
             const visible = isActive && !track.hidden && clip.kind !== 'audio';
 
             if (clip.kind === 'audio') {
@@ -297,7 +354,7 @@ export function PreviewPlayer({
             >
               {project.clips.length === 0
                 ? 'Impor media lalu klik + untuk mulai mengedit'
-                : 'Tidak ada klip video di posisi playhead'}
+                : 'Tidak ada klip visual di posisi playhead'}
             </div>
           )}
         </div>

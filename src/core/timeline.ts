@@ -3,11 +3,15 @@ import type {
   ClipTransform,
   MediaAsset,
   ProjectState,
+  StickerClipData,
+  TextClipStyle,
   TimelineClip,
   TimelineTrack,
 } from '../shared/types';
 
 export const MIN_CLIP_DURATION = 0.2;
+export const DEFAULT_TEXT_CLIP_DURATION = 5;
+export const DEFAULT_STICKER_CLIP_DURATION = 5;
 
 export function createClipId(): string {
   return `clip-${Math.random().toString(36).slice(2, 10)}`;
@@ -42,10 +46,25 @@ export function defaultClipAudio(): ClipAudioSettings {
 }
 
 export function pickDefaultTrackForAsset(project: ProjectState, asset: MediaAsset): TimelineTrack {
-  if (asset.kind === 'audio') {
+  return pickDefaultTrackForKind(project, asset.kind);
+}
+
+export function pickDefaultTrackForKind(
+  project: ProjectState,
+  kind: TimelineClip['kind']
+): TimelineTrack {
+  if (kind === 'audio') {
     return project.tracks.find((t) => t.kind === 'audio') || project.tracks[0];
   }
+  if (kind === 'text' || kind === 'sticker') {
+    return project.tracks.find((t) => t.kind === 'overlay') || project.tracks[0];
+  }
   return project.tracks.find((t) => t.kind === 'main') || project.tracks[0];
+}
+
+/** Clips without a real media source (images, text, stickers) can stretch freely on the timeline. */
+function hasFiniteSource(kind: TimelineClip['kind']): boolean {
+  return kind === 'video' || kind === 'audio';
 }
 
 export function getTrackEndTime(clips: TimelineClip[], trackId: string): number {
@@ -56,7 +75,7 @@ export function getTrackEndTime(clips: TimelineClip[], trackId: string): number 
 
 export function isTrackCompatibleWithClip(track: TimelineTrack, kind: TimelineClip['kind']): boolean {
   if (track.kind === 'audio') return kind === 'audio';
-  return kind === 'video' || kind === 'image';
+  return kind === 'video' || kind === 'image' || kind === 'text' || kind === 'sticker';
 }
 
 export function addAssetToTimeline(
@@ -95,6 +114,101 @@ export function addAssetToTimeline(
     speed: 1,
     transform: defaultClipTransform(),
     audio: defaultClipAudio(),
+  };
+
+  return {
+    clipId: newClip.id,
+    project: {
+      ...project,
+      clips: [...project.clips, newClip],
+    },
+  };
+}
+
+export function defaultTextClipStyle(): TextClipStyle {
+  return {
+    content: 'Teks Anda',
+    fontSize: 64,
+    color: '#ffffff',
+    bold: true,
+    italic: false,
+    align: 'center',
+    backgroundColor: 'transparent',
+  };
+}
+
+export function defaultStickerClipData(glyph: string): StickerClipData {
+  return { glyph, size: 160 };
+}
+
+export interface OverlayClipOptions {
+  trackId?: string;
+  startTime?: number;
+  clipId?: string;
+  text?: Partial<TextClipStyle>;
+}
+
+export function addTextClipToTimeline(
+  project: ProjectState,
+  options: OverlayClipOptions = {}
+): { project: ProjectState; clipId: string } {
+  return addOverlayClip(project, 'text', options);
+}
+
+export function addStickerClipToTimeline(
+  project: ProjectState,
+  glyph: string,
+  options: Omit<OverlayClipOptions, 'text'> = {}
+): { project: ProjectState; clipId: string } {
+  return addOverlayClip(project, 'sticker', { ...options, stickerGlyph: glyph });
+}
+
+function addOverlayClip(
+  project: ProjectState,
+  kind: 'text' | 'sticker',
+  options: OverlayClipOptions & { stickerGlyph?: string }
+): { project: ProjectState; clipId: string } {
+  const chosenTrack =
+    (options.trackId ? project.tracks.find((t) => t.id === options.trackId) : undefined) ||
+    pickDefaultTrackForKind(project, kind);
+
+  const track = isTrackCompatibleWithClip(chosenTrack, kind)
+    ? chosenTrack
+    : pickDefaultTrackForKind(project, kind);
+
+  const duration =
+    kind === 'text' ? DEFAULT_TEXT_CLIP_DURATION : DEFAULT_STICKER_CLIP_DURATION;
+  const startTime =
+    options.startTime !== undefined
+      ? Math.max(0, options.startTime)
+      : getTrackEndTime(project.clips, track.id);
+
+  const nonOverlappingStart = resolveNonOverlappingStart(
+    project.clips.filter((c) => c.trackId === track.id),
+    startTime,
+    duration
+  );
+
+  const text = kind === 'text' ? { ...defaultTextClipStyle(), ...options.text } : undefined;
+  const sticker =
+    kind === 'sticker'
+      ? defaultStickerClipData(options.stickerGlyph || '😀')
+      : undefined;
+
+  const newClip: TimelineClip = {
+    id: options.clipId || createClipId(),
+    assetId: '',
+    trackId: track.id,
+    kind,
+    name: kind === 'text' ? text!.content : 'Stiker',
+    startTime: roundTime(nonOverlappingStart),
+    duration,
+    sourceStart: 0,
+    speed: 1,
+    transform: defaultClipTransform(),
+    audio: defaultClipAudio(),
+    text,
+    sticker,
   };
 
   return {
@@ -180,7 +294,9 @@ export function splitClipAtTime(
     id: rightClipId,
     startTime: roundTime(splitTime),
     duration: roundTime(rightDuration),
-    sourceStart: roundTime(target.sourceStart + leftDuration * target.speed),
+    sourceStart: hasFiniteSource(target.kind)
+      ? roundTime(target.sourceStart + leftDuration * target.speed)
+      : 0,
   };
 
   return {
@@ -212,14 +328,15 @@ export function trimClipStart(
 
   const minAllowedStart = Math.max(
     minNeighborEnd,
-    clip.kind === 'image' ? 0 : clip.startTime + minTimelineDeltaForSource
+    hasFiniteSource(clip.kind) ? clip.startTime + minTimelineDeltaForSource : 0
   );
   const maxAllowedStart = clipEnd - MIN_CLIP_DURATION;
   const clampedStart = Math.min(maxAllowedStart, Math.max(minAllowedStart, desiredStartTime));
 
   const deltaTimeline = clampedStart - clip.startTime;
-  const nextSourceStart =
-    clip.kind === 'image' ? 0 : Math.max(0, Math.min(assetDuration - MIN_CLIP_DURATION, clip.sourceStart + deltaTimeline * clip.speed));
+  const nextSourceStart = hasFiniteSource(clip.kind)
+    ? Math.max(0, Math.min(assetDuration - MIN_CLIP_DURATION, clip.sourceStart + deltaTimeline * clip.speed))
+    : 0;
 
   const nextDuration = Math.max(MIN_CLIP_DURATION, clipEnd - clampedStart);
 
@@ -250,10 +367,9 @@ export function trimClipEnd(
   const track = project.tracks.find((t) => t.id === clip.trackId);
   if (track?.locked) return project;
 
-  const maxSourceSpan =
-    clip.kind === 'image'
-      ? 600
-      : Math.max(MIN_CLIP_DURATION, (assetDuration - clip.sourceStart) / clip.speed);
+  const maxSourceSpan = hasFiniteSource(clip.kind)
+    ? Math.max(MIN_CLIP_DURATION, (assetDuration - clip.sourceStart) / clip.speed)
+    : 600;
 
   const nextNeighborStart = project.clips
     .filter((c) => c.trackId === clip.trackId && c.id !== clip.id && c.startTime >= clip.startTime + clip.duration - 0.001)
@@ -395,6 +511,32 @@ export function updateClipAudio(
   };
 }
 
+export function updateTextClip(
+  project: ProjectState,
+  clipId: string,
+  patch: Partial<TextClipStyle>
+): ProjectState {
+  return {
+    ...project,
+    clips: project.clips.map((c) =>
+      c.id === clipId && c.text ? { ...c, text: { ...c.text, ...patch } } : c
+    ),
+  };
+}
+
+export function updateStickerClip(
+  project: ProjectState,
+  clipId: string,
+  patch: Partial<StickerClipData>
+): ProjectState {
+  return {
+    ...project,
+    clips: project.clips.map((c) =>
+      c.id === clipId && c.sticker ? { ...c, sticker: { ...c.sticker, ...patch } } : c
+    ),
+  };
+}
+
 export function updateClipSpeed(
   project: ProjectState,
   clipId: string,
@@ -406,7 +548,7 @@ export function updateClipSpeed(
     ...project,
     clips: project.clips.map((c) => {
       if (c.id !== clipId) return c;
-      if (c.kind === 'image') {
+      if (!hasFiniteSource(c.kind)) {
         return { ...c, speed: clampedSpeed };
       }
       const sourceSpan = Math.min(assetDuration - c.sourceStart, c.duration * c.speed);
