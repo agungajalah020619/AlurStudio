@@ -9,10 +9,14 @@ import type {
 
 export const MIN_CLIP_DURATION = 0.2;
 
+export function createClipId(): string {
+  return `clip-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export function createDefaultTracks(): TimelineTrack[] {
   return [
-    { id: 'track-overlay', kind: 'overlay', label: 'Overlay / PIP', muted: false, hidden: false, locked: false },
-    { id: 'track-main', kind: 'main', label: 'Main Track', muted: false, hidden: false, locked: false },
+    { id: 'track-overlay', kind: 'overlay', label: 'Overlay', muted: false, hidden: false, locked: false },
+    { id: 'track-main', kind: 'main', label: 'Video Utama', muted: false, hidden: false, locked: false },
     { id: 'track-audio', kind: 'audio', label: 'Audio', muted: false, hidden: false, locked: false },
   ];
 }
@@ -58,7 +62,7 @@ export function isTrackCompatibleWithClip(track: TimelineTrack, kind: TimelineCl
 export function addAssetToTimeline(
   project: ProjectState,
   asset: MediaAsset,
-  options?: { trackId?: string; startTime?: number }
+  options?: { trackId?: string; startTime?: number; clipId?: string }
 ): { project: ProjectState; clipId: string } {
   const chosenTrack =
     (options?.trackId ? project.tracks.find((t) => t.id === options.trackId) : undefined) ||
@@ -80,7 +84,7 @@ export function addAssetToTimeline(
   );
 
   const newClip: TimelineClip = {
-    id: `clip-${Math.random().toString(36).slice(2, 10)}`,
+    id: options?.clipId || createClipId(),
     assetId: asset.id,
     trackId: track.id,
     kind: asset.kind,
@@ -149,7 +153,8 @@ export function snapTimeToTargets(
 export function splitClipAtTime(
   project: ProjectState,
   clipId: string,
-  splitTime: number
+  splitTime: number,
+  customRightClipId?: string
 ): { project: ProjectState; rightClipId: string | null } {
   const target = project.clips.find((c) => c.id === clipId);
   if (!target) return { project, rightClipId: null };
@@ -169,7 +174,7 @@ export function splitClipAtTime(
     duration: roundTime(leftDuration),
   };
 
-  const rightClipId = `clip-${Math.random().toString(36).slice(2, 10)}`;
+  const rightClipId = customRightClipId || createClipId();
   const rightClip: TimelineClip = {
     ...target,
     id: rightClipId,
