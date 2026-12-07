@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { computeTimelineDuration } from '../core/exportPlan';
+import { parseSrtSubtitles } from '../core/srt';
 import {
   addAssetToTimeline,
   addStickerClipToTimeline,
+  addSubtitlesToTimeline,
   addTextClipToTimeline,
   commitHistoryState,
   createClipId,
@@ -17,6 +19,7 @@ import {
   trimClipHeadToPlayhead,
   trimClipTailToPlayhead,
   undoHistory,
+  updateClipAnimation,
   updateClipAudio,
   updateClipSpeed,
   updateClipTransform,
@@ -24,6 +27,7 @@ import {
   updateTextClip,
 } from '../core/timeline';
 import type {
+  ClipAnimation,
   MediaAsset,
   MediaKind,
   ProjectState,
@@ -256,6 +260,30 @@ export default function App() {
     [applyProjectChange]
   );
 
+  const handleUpdateAnimation = useCallback(
+    (clipId: string, patch: Partial<ClipAnimation>) => {
+      applyProjectChange((prev) => updateClipAnimation(prev, clipId, patch));
+    },
+    [applyProjectChange]
+  );
+
+  const handleImportSrtContent = useCallback(
+    (rawContent: string, fileName: string) => {
+      const cues = parseSrtSubtitles(rawContent);
+      if (cues.length === 0) {
+        showToast(`Tidak ada baris subtitle valid di ${fileName}`);
+        return;
+      }
+      const previewRes = addSubtitlesToTimeline(project, cues);
+      applyProjectChange((prev) => addSubtitlesToTimeline(prev, cues).project);
+      if (previewRes.lastClipId) {
+        setSelectedClipId(previewRes.lastClipId);
+      }
+      showToast(`${cues.length} subtitle diimpor dari ${fileName}`);
+    },
+    [applyProjectChange, project, showToast]
+  );
+
   const handleSplitAtPlayhead = useCallback(() => {
     const target = findTargetClipAtPlayhead(project, selectedClipId, playhead);
     if (!target) return;
@@ -418,6 +446,7 @@ export default function App() {
           onAddToTimeline={(asset) => handleAddToTimeline(asset)}
           onAddText={handleAddTextClip}
           onAddSticker={handleAddStickerClip}
+          onImportSrtContent={handleImportSrtContent}
         />
 
         <PreviewPlayer
@@ -467,6 +496,7 @@ export default function App() {
           onUpdateText={handleUpdateText}
           onCommitTextEdit={handleCommitTextEdit}
           onUpdateSticker={handleUpdateSticker}
+          onUpdateAnimation={handleUpdateAnimation}
           onDeleteClip={handleDeleteSelected}
         />
       </main>

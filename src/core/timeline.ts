@@ -1,4 +1,5 @@
 import type {
+  ClipAnimation,
   ClipAudioSettings,
   ClipTransform,
   MediaAsset,
@@ -8,6 +9,7 @@ import type {
   TimelineClip,
   TimelineTrack,
 } from '../shared/types';
+import type { SrtCue } from './srt';
 
 export const MIN_CLIP_DURATION = 0.2;
 export const DEFAULT_TEXT_CLIP_DURATION = 5;
@@ -129,12 +131,20 @@ export function defaultTextClipStyle(): TextClipStyle {
   return {
     content: 'Teks Anda',
     fontSize: 64,
+    fontFamily: "'Inter', 'Segoe UI', system-ui, sans-serif",
     color: '#ffffff',
     bold: true,
     italic: false,
     align: 'center',
     backgroundColor: 'transparent',
+    outlineColor: '#000000',
+    outlineWidth: 0,
+    shadow: false,
   };
+}
+
+export function defaultClipAnimation(): ClipAnimation {
+  return { in: 'none', out: 'none', duration: 0.4 };
 }
 
 export function defaultStickerClipData(glyph: string): StickerClipData {
@@ -534,6 +544,108 @@ export function updateStickerClip(
     clips: project.clips.map((c) =>
       c.id === clipId && c.sticker ? { ...c, sticker: { ...c.sticker, ...patch } } : c
     ),
+  };
+}
+
+export function updateClipAnimation(
+  project: ProjectState,
+  clipId: string,
+  patch: Partial<ClipAnimation>
+): ProjectState {
+  return {
+    ...project,
+    clips: project.clips.map((c) =>
+      c.id === clipId
+        ? { ...c, animation: { ...(c.animation || defaultClipAnimation()), ...patch } }
+        : c
+    ),
+  };
+}
+
+export function addSubtitlesToTimeline(
+  project: ProjectState,
+  cues: SrtCue[]
+): { project: ProjectState; addedCount: number; lastClipId: string | null } {
+  if (cues.length === 0) {
+    return { project, addedCount: 0, lastClipId: null };
+  }
+  const overlayTrack =
+    project.tracks.find((t) => t.kind === 'overlay') || project.tracks[0];
+  let current = project;
+  let addedCount = 0;
+  let lastClipId: string | null = null;
+
+  for (const cue of cues) {
+    const existingOnTrack = current.clips.filter((c) => c.trackId === overlayTrack.id);
+    const startTime = resolveNonOverlappingStart(existingOnTrack, cue.startTime, cue.duration);
+    const clipId = createClipId();
+    const textStyle: TextClipStyle = {
+      ...defaultTextClipStyle(),
+      content: cue.text,
+      fontSize: 44,
+      backgroundColor: '#0b0d10',
+      outlineColor: '#000000',
+      outlineWidth: 2,
+      shadow: true,
+    };
+    const clip: TimelineClip = {
+      id: clipId,
+      assetId: '',
+      trackId: overlayTrack.id,
+      kind: 'text',
+      name: cue.text.split('\n')[0] || 'Subtitle',
+      startTime: roundTime(startTime),
+      duration: roundTime(cue.duration),
+      sourceStart: 0,
+      speed: 1,
+      transform: { ...defaultClipTransform(), y: 34 },
+      audio: defaultClipAudio(),
+      text: textStyle,
+    };
+    current = {
+      ...current,
+      clips: [...current.clips, clip],
+    };
+    addedCount++;
+    lastClipId = clipId;
+  }
+
+  return { project: current, addedCount, lastClipId };
+}
+
+export function computeClipAnimationState(
+  clip: TimelineClip,
+  playhead: number
+): { opacityFactor: number; scaleFactor: number } {
+  const anim = clip.animation;
+  if (!anim || (anim.in === 'none' && anim.out === 'none')) {
+    return { opacityFactor: 1, scaleFactor: 1 };
+  }
+  const span = Math.max(0.05, Math.min(clip.duration / 2, anim.duration));
+  const elapsed = Math.max(0, playhead - clip.startTime);
+  const remaining = Math.max(0, clip.startTime + clip.duration - playhead);
+
+  let opacityFactor = 1;
+  let scaleFactor = 1;
+
+  if (anim.in === 'fade' && elapsed < span) {
+    opacityFactor *= Math.max(0, Math.min(1, elapsed / span));
+  } else if (anim.in === 'pop' && elapsed < span) {
+    const t = Math.max(0, Math.min(1, elapsed / span));
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    const eased = 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    scaleFactor *= Math.max(0.45, 0.45 + 0.55 * eased);
+    opacityFactor *= Math.min(1, t / 0.55);
+  }
+
+  if (anim.out === 'fade' && remaining < span) {
+    opacityFactor *= Math.max(0, Math.min(1, remaining / span));
+  }
+
+  return {
+    opacityFactor: Number(opacityFactor.toFixed(3)),
+    scaleFactor: Number(scaleFactor.toFixed(3)),
   };
 }
 

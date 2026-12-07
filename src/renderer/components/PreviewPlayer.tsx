@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatTimecode } from '../../core/exportPlan';
+import { computeClipAnimationState } from '../../core/timeline';
 import type {
   AspectRatioPreset,
   MediaAsset,
@@ -225,6 +226,9 @@ export function PreviewPlayer({
               const overlaySelected = selectedClipId === clip.id && overlayVisible;
               // Text and sticker sizes are stored at a 1080px-tall canvas baseline.
               const canvasScale = stageSize.height / 1080;
+              const anim = computeClipAnimationState(clip, playhead);
+              const combinedScale = clip.transform.scale * anim.scaleFactor;
+              const combinedOpacity = (clip.transform.opacity / 100) * anim.opacityFactor;
 
               return (
                 <div
@@ -232,7 +236,7 @@ export function PreviewPlayer({
                   className={`cc-stage-layer ${overlayVisible ? 'interactive' : ''}`}
                   style={{
                     display: overlayVisible ? 'grid' : 'none',
-                    opacity: clip.transform.opacity / 100,
+                    opacity: combinedOpacity,
                   }}
                   onMouseDown={(e) => startPreviewDrag(clip, e)}
                 >
@@ -245,6 +249,7 @@ export function PreviewPlayer({
                         className={`cc-stage-text ${overlaySelected ? 'selected' : ''}`}
                         style={{
                           fontSize: Math.max(8, clip.text.fontSize * canvasScale),
+                          fontFamily: clip.text.fontFamily || "'Inter', 'Segoe UI', system-ui, sans-serif",
                           color: clip.text.color,
                           fontWeight: clip.text.bold ? 700 : 400,
                           fontStyle: clip.text.italic ? 'italic' : 'normal',
@@ -253,7 +258,15 @@ export function PreviewPlayer({
                             clip.text.backgroundColor === 'transparent'
                               ? 'transparent'
                               : clip.text.backgroundColor,
-                          transform: `scale(${clip.transform.scale}) rotate(${clip.transform.rotation}deg)`,
+                          WebkitTextStroke:
+                            (clip.text.outlineWidth ?? 0) > 0
+                              ? `${Math.max(1, (clip.text.outlineWidth ?? 0) * canvasScale * 2)}px ${
+                                  clip.text.outlineColor || '#000000'
+                                }`
+                              : undefined,
+                          paintOrder: 'stroke fill',
+                          textShadow: clip.text.shadow ? '0 3px 10px rgba(0,0,0,0.85)' : undefined,
+                          transform: `scale(${combinedScale}) rotate(${clip.transform.rotation}deg)`,
                         }}
                       >
                         {clip.text.content}
@@ -263,7 +276,7 @@ export function PreviewPlayer({
                         className={`cc-stage-sticker ${overlaySelected ? 'selected' : ''}`}
                         style={{
                           fontSize: Math.max(12, clip.sticker.size * canvasScale),
-                          transform: `scale(${clip.transform.scale}) rotate(${clip.transform.rotation}deg)`,
+                          transform: `scale(${combinedScale}) rotate(${clip.transform.rotation}deg)`,
                         }}
                       >
                         {clip.sticker.glyph}
