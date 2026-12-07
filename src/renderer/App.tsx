@@ -7,7 +7,12 @@ import {
   createInitialProject,
   defaultClipTransform,
   deleteClip,
+  findTargetClipAtPlayhead,
   redoHistory,
+  splitClipAtTime,
+  toggleTrackFlag,
+  trimClipHeadToPlayhead,
+  trimClipTailToPlayhead,
   undoHistory,
   updateClipAudio,
   updateClipSpeed,
@@ -17,6 +22,7 @@ import type { MediaAsset, MediaKind, ProjectState, WorkspaceTab } from '../share
 import { InspectorPanel } from './components/InspectorPanel';
 import { MediaPanel } from './components/MediaPanel';
 import { PreviewPlayer } from './components/PreviewPlayer';
+import { TimelineDock } from './components/TimelineDock';
 import { TopBar } from './components/TopBar';
 
 async function readWebFileAsAsset(file: File): Promise<MediaAsset> {
@@ -82,6 +88,7 @@ export default function App() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [selectedClipId, setSelectedClipId] = useState<string | null>(null);
   const [previewMuted, setPreviewMuted] = useState(false);
+  const [snapEnabled, setSnapEnabled] = useState(true);
   const [importing, setImporting] = useState(false);
   const [isMaximized, setIsMaximized] = useState(false);
 
@@ -91,15 +98,12 @@ export default function App() {
     (updater: (prev: ProjectState) => ProjectState, recordHistory = true) => {
       setHistory((curr) => {
         const next = updater(curr.present);
-        return recordHistory
-          ? commitHistoryState(curr, next)
-          : { ...curr, present: next };
+        return recordHistory ? commitHistoryState(curr, next) : { ...curr, present: next };
       });
     },
     []
   );
 
-  // Playback animation loop
   useEffect(() => {
     if (!isPlaying) return;
     let rafId = 0;
@@ -179,10 +183,10 @@ export default function App() {
   );
 
   const handleAddToTimeline = useCallback(
-    (asset: MediaAsset) => {
+    (asset: MediaAsset, trackId?: string, startTime?: number) => {
       let createdId = '';
       applyProjectChange((prev) => {
-        const res = addAssetToTimeline(prev, asset);
+        const res = addAssetToTimeline(prev, asset, { trackId, startTime });
         createdId = res.clipId;
         return res.project;
       });
@@ -190,6 +194,89 @@ export default function App() {
     },
     [applyProjectChange]
   );
+
+  const handleSplitAtPlayhead = useCallback(() => {
+    const target = findTargetClipAtPlayhead(project, selectedClipId, playhead);
+    if (!target) return;
+    let nextRightId: string | null = null;
+    applyProjectChange((prev) => {
+      const res = splitClipAtTime(prev, target.id, playhead);
+      nextRightId = res.rightClipId;
+      return res.project;
+    });
+    if (nextRightId) setSelectedClipId(nextRightId);
+  }, [applyProjectChange, playhead, project, selectedClipId]);
+
+  const handleTrimHeadToPlayhead = useCallback(() => {
+    const target = findTargetClipAtPlayhead(project, selectedClipId, playhead);
+    if (!target) return;
+    const asset = project.mediaPool.find((a) => a.id === target.assetId);
+    applyProjectChange((prev) =>
+      trimClipHeadToPlayhead(prev, target.id, asset?.duration || target.duration, playhead)
+    );
+  }, [applyProjectChange, playhead, project, selectedClipId]);
+
+  const handleTrimTailToPlayhead = useCallback(() => {
+    const target = findTargetClipAtPlayhead(project, selectedClipId, playhead);
+    if (!target) return;
+    const asset = project.mediaPool.find((a) => a.id === target.assetId);
+    applyProjectChange((prev) =>
+      trimClipTailToPlayhead(prev, target.id, asset?.duration || target.duration, playhead)
+    );
+  }, [applyProjectChange, playhead, project, selectedClipId]);
+
+  const handleDeleteSelected = useCallback(() => {
+    if (!selectedClipId) return;
+    applyProjectChange((prev) => deleteClip(prev, selectedClipId));
+    setSelectedClipId(null);
+  }, [applyProjectChange, selectedClipId]);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (!isPlaying && totalDuration > 0 && playhead >= totalDuration) {
+          setPlayhead(0);
+        }
+        setIsPlaying((prev) => !prev);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        handleSplitAtPlayhead();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        setHistory(undoHistory);
+      } else if (
+        (e.ctrlKey || e.metaKey) &&
+        (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))
+      ) {
+        e.preventDefault();
+        setHistory(redoHistory);
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        handleDeleteSelected();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setPlayhead((p) => Math.max(0, p - 1 / Math.max(1, project.fps)));
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setPlayhead((p) => Math.min(totalDuration, p + 1 / Math.max(1, project.fps)));
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    handleDeleteSelected,
+    handleSplitAtPlayhead,
+    isPlaying,
+    playhead,
+    project.fps,
+    totalDuration,
+  ]);
 
   const selectedClip = useMemo(
     () => project.clips.find((c) => c.id === selectedClipId) || null,
@@ -241,7 +328,7 @@ export default function App() {
           onImportDialog={() => void handleOpenImportDialog()}
           onImportPaths={(p) => void handleImportPaths(p)}
           onImportWebFiles={(f) => void handleImportWebFiles(f)}
-          onAddToTimeline={handleAddToTimeline}
+          onAddToTimeline={(asset) => handleAddToTimeline(asset)}
         />
 
         <PreviewPlayer
@@ -288,48 +375,39 @@ export default function App() {
               updateClipSpeed(p, clipId, asset?.duration || 10, speed)
             );
           }}
-          onDeleteClip={(clipId) => {
-            applyProjectChange((p) => deleteClip(p, clipId));
-            setSelectedClipId(null);
-          }}
+          onDeleteClip={handleDeleteSelected}
         />
       </main>
 
-      <section className="cc-timeline-dock">
-        <div className="cc-timeline-toolbar">
-          <span style={{ color: '#9ca3af', fontSize: 11 }}>
-            Timeline siap untuk {project.clips.length} klip (dock interaktif hadir di modul berikutnya)
-          </span>
-          <input
-            type="range"
-            className="cc-slider"
-            style={{ width: 220 }}
-            min={0}
-            max={Math.max(1, totalDuration)}
-            step={0.05}
-            value={Math.min(playhead, Math.max(1, totalDuration))}
-            onChange={(e) => setPlayhead(Number(e.target.value))}
-          />
-        </div>
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, padding: 12, overflowX: 'auto' }}>
-          {project.clips.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => setSelectedClipId(c.id)}
-              style={{
-                padding: '10px 14px',
-                borderRadius: 6,
-                background: selectedClipId === c.id ? '#17363e' : '#202229',
-                border: selectedClipId === c.id ? '1px solid #00cae0' : '1px solid #2a2d36',
-                fontSize: 11,
-              }}
-            >
-              {c.name} ({c.duration.toFixed(1)}s)
-            </button>
-          ))}
-        </div>
-      </section>
+      <TimelineDock
+        project={project}
+        playhead={playhead}
+        totalDuration={totalDuration}
+        selectedClipId={selectedClipId}
+        canUndo={history.past.length > 0}
+        canRedo={history.future.length > 0}
+        snapEnabled={snapEnabled}
+        onToggleSnap={() => setSnapEnabled((s) => !s)}
+        onUndo={() => setHistory(undoHistory)}
+        onRedo={() => setHistory(redoHistory)}
+        onSeek={(t) => setPlayhead(Math.max(0, t))}
+        onSelectClip={setSelectedClipId}
+        onSplitAtPlayhead={handleSplitAtPlayhead}
+        onTrimHeadToPlayhead={handleTrimHeadToPlayhead}
+        onTrimTailToPlayhead={handleTrimTailToPlayhead}
+        onDeleteSelected={handleDeleteSelected}
+        onToggleTrackFlag={(trackId, flag) =>
+          applyProjectChange((p) => toggleTrackFlag(p, trackId, flag))
+        }
+        onDropAssetOnTrack={(assetId, trackId, startTime) => {
+          const asset = project.mediaPool.find((a) => a.id === assetId);
+          if (asset) handleAddToTimeline(asset, trackId, startTime);
+        }}
+        onTransientProject={(next) => setHistory((curr) => ({ ...curr, present: next }))}
+        onCommitProject={(before, after) =>
+          setHistory((curr) => commitHistoryState({ ...curr, present: before }, after))
+        }
+      />
     </div>
   );
 }
