@@ -10,7 +10,10 @@ import {
 import { useState } from 'react';
 import { resolveCanvasDimensions } from '../../core/exportPlan';
 import type {
+  ClipAnimation,
   ClipAudioSettings,
+  ClipInAnimation,
+  ClipOutAnimation,
   ClipTransform,
   MediaAsset,
   ProjectState,
@@ -18,6 +21,14 @@ import type {
   TextClipStyle,
   TimelineClip,
 } from '../../shared/types';
+
+const FONT_FAMILIES: Array<{ label: string; value: string }> = [
+  { label: 'Modern Sans (Segoe UI)', value: "'Inter', 'Segoe UI', system-ui, sans-serif" },
+  { label: 'Poster Tebal (Impact)', value: "'Impact', 'Arial Black', sans-serif" },
+  { label: 'Serif Elegan (Georgia)', value: "'Georgia', 'Times New Roman', serif" },
+  { label: 'Monospace (Consolas)', value: "'Consolas', 'Courier New', monospace" },
+  { label: 'Santai (Trebuchet)', value: "'Trebuchet MS', 'Segoe UI', sans-serif" },
+];
 
 interface InspectorPanelProps {
   project: ProjectState;
@@ -30,6 +41,7 @@ interface InspectorPanelProps {
   onUpdateText: (clipId: string, patch: Partial<TextClipStyle>, transient?: boolean) => void;
   onCommitTextEdit: () => void;
   onUpdateSticker: (clipId: string, patch: Partial<StickerClipData>) => void;
+  onUpdateAnimation: (clipId: string, patch: Partial<ClipAnimation>) => void;
   onDeleteClip: (clipId: string) => void;
 }
 
@@ -44,6 +56,7 @@ export function InspectorPanel({
   onUpdateText,
   onCommitTextEdit,
   onUpdateSticker,
+  onUpdateAnimation,
   onDeleteClip,
 }: InspectorPanelProps) {
   const [tab, setTab] = useState<'video' | 'audio' | 'speed'>('video');
@@ -289,6 +302,120 @@ export function InspectorPanel({
                 >
                   Tanpa latar
                 </button>
+
+                <label className="cc-form-field">
+                  <span>Jenis Huruf (Font)</span>
+                  <select
+                    className="cc-select-input"
+                    value={textClip.fontFamily || FONT_FAMILIES[0].value}
+                    onChange={(e) => onUpdateText(selectedClip.id, { fontFamily: e.target.value })}
+                  >
+                    {FONT_FAMILIES.map((f) => (
+                      <option key={f.value} value={f.value}>
+                        {f.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <div>
+                  <div className="cc-prop-row" style={{ marginBottom: 4 }}>
+                    <span className="cc-prop-label">Garis Tepi (Outline)</span>
+                    <span className="cc-prop-val">{textClip.outlineWidth ?? 0}px</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <input
+                      type="range"
+                      className="cc-slider"
+                      style={{ flex: 1 }}
+                      min={0}
+                      max={12}
+                      value={textClip.outlineWidth ?? 0}
+                      onChange={(e) =>
+                        onUpdateText(selectedClip.id, { outlineWidth: Number(e.target.value) })
+                      }
+                    />
+                    <input
+                      aria-label="Warna Garis Tepi"
+                      type="color"
+                      className="cc-color-input"
+                      style={{ width: 34, flexShrink: 0 }}
+                      value={textClip.outlineColor || '#000000'}
+                      onChange={(e) =>
+                        onUpdateText(selectedClip.id, { outlineColor: e.target.value }, true)
+                      }
+                      onBlur={() => onCommitTextEdit()}
+                    />
+                  </div>
+                </div>
+
+                <div className="cc-prop-row">
+                  <span className="cc-prop-label">Bayangan Teks</span>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(textClip.shadow)}
+                    onChange={(e) => onUpdateText(selectedClip.id, { shadow: e.target.checked })}
+                  />
+                </div>
+              </div>
+            )}
+
+            {(textClip || stickerClip) && (
+              <div className="cc-prop-group">
+                <span style={{ fontWeight: 600 }}>Animasi Masuk &amp; Keluar</span>
+                <div className="cc-form-grid">
+                  <label className="cc-form-field">
+                    <span>Masuk</span>
+                    <select
+                      className="cc-select-input"
+                      value={selectedClip.animation?.in || 'none'}
+                      onChange={(e) =>
+                        onUpdateAnimation(selectedClip.id, {
+                          in: e.target.value as ClipInAnimation,
+                        })
+                      }
+                    >
+                      <option value="none">Tidak Ada</option>
+                      <option value="fade">Fade In</option>
+                      <option value="pop">Pop In</option>
+                    </select>
+                  </label>
+                  <label className="cc-form-field">
+                    <span>Keluar</span>
+                    <select
+                      className="cc-select-input"
+                      value={selectedClip.animation?.out || 'none'}
+                      onChange={(e) =>
+                        onUpdateAnimation(selectedClip.id, {
+                          out: e.target.value as ClipOutAnimation,
+                        })
+                      }
+                    >
+                      <option value="none">Tidak Ada</option>
+                      <option value="fade">Fade Out</option>
+                    </select>
+                  </label>
+                </div>
+                <div>
+                  <div className="cc-prop-row" style={{ marginBottom: 4 }}>
+                    <span className="cc-prop-label">Durasi Animasi</span>
+                    <span className="cc-prop-val">
+                      {(selectedClip.animation?.duration ?? 0.4).toFixed(1)}s
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    className="cc-slider"
+                    style={{ width: '100%' }}
+                    min={0.1}
+                    max={1.5}
+                    step={0.1}
+                    value={selectedClip.animation?.duration ?? 0.4}
+                    onChange={(e) =>
+                      onUpdateAnimation(selectedClip.id, { duration: Number(e.target.value) })
+                    }
+                  />
+                </div>
               </div>
             )}
 

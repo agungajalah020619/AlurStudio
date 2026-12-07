@@ -267,6 +267,19 @@ function registerIpcHandlers(): void {
     }
     return { canceled: false, project: payload.project, filePath };
   });
+
+  ipcMain.handle('subtitle:openDialog', async () => {
+    if (!mainWindow) return { canceled: true };
+    const res = await dialog.showOpenDialog(mainWindow, {
+      title: 'Impor File Subtitle (.srt)',
+      properties: ['openFile'],
+      filters: [{ name: 'Subtitle SRT', extensions: ['srt'] }],
+    });
+    if (res.canceled || res.filePaths.length === 0) return { canceled: true };
+    const filePath = res.filePaths[0];
+    const content = fs.readFileSync(filePath, 'utf8');
+    return { canceled: false, fileName: path.basename(filePath), content };
+  });
 }
 
 app.whenReady().then(() => {

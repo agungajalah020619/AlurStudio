@@ -34,6 +34,7 @@ const api: DesktopApi = {
   revealFileInFolder: (filePath: string) => ipcRenderer.invoke('shell:revealFile', filePath),
   saveProjectDialog: (project: ProjectState) => ipcRenderer.invoke('project:saveDialog', project),
   openProjectDialog: () => ipcRenderer.invoke('project:openDialog'),
+  openSrtDialog: () => ipcRenderer.invoke('subtitle:openDialog'),
   checkFfmpegAvailable: () => ipcRenderer.invoke('system:checkFfmpeg'),
 };
 

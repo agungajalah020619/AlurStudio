@@ -1,4 +1,4 @@
-import { Film, FolderPlus, Image as ImageIcon, Music, Plus, Upload } from 'lucide-react';
+import { FileText, Film, FolderPlus, Image as ImageIcon, Music, Plus, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { formatDurationShort } from '../../core/exportPlan';
 import type { MediaAsset, MediaKind, TextClipStyle, WorkspaceTab } from '../../shared/types';
@@ -13,6 +13,7 @@ interface MediaPanelProps {
   onAddToTimeline: (asset: MediaAsset) => void;
   onAddText: (style?: Partial<TextClipStyle>) => void;
   onAddSticker: (glyph: string) => void;
+  onImportSrtContent: (content: string, fileName: string) => void;
 }
 
 const TEXT_PRESETS: Array<{ label: string; style: Partial<TextClipStyle> }> = [
@@ -62,10 +63,23 @@ export function MediaPanel({
   onAddToTimeline,
   onAddText,
   onAddSticker,
+  onImportSrtContent,
 }: MediaPanelProps) {
   const [filterKind, setFilterKind] = useState<'all' | MediaKind>('all');
   const [draggingOver, setDraggingOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const srtInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleTriggerSrtImport = async () => {
+    if (window.capcutApi?.isElectron) {
+      const res = await window.capcutApi.openSrtDialog();
+      if (!res.canceled && res.content) {
+        onImportSrtContent(res.content, res.fileName || 'subtitle.srt');
+      }
+    } else {
+      srtInputRef.current?.click();
+    }
+  };
 
   if (activeTab === 'text' || activeTab === 'stickers') {
     const isTextTab = activeTab === 'text';
@@ -73,7 +87,31 @@ export function MediaPanel({
       <aside className="cc-panel">
         <div className="cc-panel-header">
           <span className="cc-panel-title">{isTextTab ? 'Teks' : 'Stiker'}</span>
+          {isTextTab && (
+            <button
+              type="button"
+              className="cc-btn-ghost"
+              onClick={() => void handleTriggerSrtImport()}
+              style={{ color: '#00cae0', fontWeight: 600 }}
+              title="Impor subtitle .srt ke timeline"
+            >
+              <FileText size={13} /> Impor .SRT
+            </button>
+          )}
         </div>
+        <input
+          ref={srtInputRef}
+          type="file"
+          accept=".srt"
+          style={{ display: 'none' }}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) {
+              void file.text().then((text) => onImportSrtContent(text, file.name));
+            }
+            e.target.value = '';
+          }}
+        />
         {isTextTab ? (
           <div className="cc-text-presets">
             {TEXT_PRESETS.map((preset) => (

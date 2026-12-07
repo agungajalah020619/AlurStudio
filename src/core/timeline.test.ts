@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   addAssetToTimeline,
   addStickerClipToTimeline,
+  addSubtitlesToTimeline,
   addTextClipToTimeline,
   commitHistoryState,
+  computeClipAnimationState,
   createHistoryState,
   createInitialProject,
   deleteClip,
@@ -18,6 +20,7 @@ import {
   trimClipStart,
   trimClipTailToPlayhead,
   undoHistory,
+  updateClipAnimation,
   updateClipSpeed,
   updateStickerClip,
   updateTextClip,
@@ -247,5 +250,31 @@ describe('timeline operations', () => {
     const moved = moveClip(added.project, added.clipId, 0, 'track-audio');
     const movedClip = moved.clips.find((c) => c.id === added.clipId)!;
     expect(movedClip.trackId).toBe('track-overlay');
+  });
+
+  it('imports SRT subtitle cues cleanly positioned at the bottom and computes clip animations', () => {
+    const base = createInitialProject('Subs');
+    const subRes = addSubtitlesToTimeline(base, [
+      { index: 1, startTime: 0.5, duration: 2, text: 'Baris pertama' },
+      { index: 2, startTime: 3.0, duration: 2.5, text: 'Baris kedua' },
+    ]);
+
+    expect(subRes.addedCount).toBe(2);
+    expect(subRes.project.clips[0].transform.y).toBe(34);
+    expect(subRes.project.clips[0].text?.content).toBe('Baris pertama');
+
+    const withAnim = updateClipAnimation(subRes.project, subRes.project.clips[0].id, {
+      in: 'pop',
+      out: 'fade',
+      duration: 0.5,
+    });
+    const animatedClip = withAnim.clips[0];
+    const startState = computeClipAnimationState(animatedClip, 0.5);
+    const midState = computeClipAnimationState(animatedClip, 1.5);
+    const endState = computeClipAnimationState(animatedClip, 2.45);
+
+    expect(startState.opacityFactor).toBe(0);
+    expect(midState).toEqual({ opacityFactor: 1, scaleFactor: 1 });
+    expect(endState.opacityFactor).toBeLessThan(0.2);
   });
 });

@@ -55,16 +55,30 @@ export interface ClipAudioSettings {
   fadeOut: number;
 }
 
+export type ClipInAnimation = 'none' | 'fade' | 'pop';
+export type ClipOutAnimation = 'none' | 'fade';
+
+export interface ClipAnimation {
+  in: ClipInAnimation;
+  out: ClipOutAnimation;
+  /** Duration in seconds for each transition */
+  duration: number;
+}
+
 export interface TextClipStyle {
   content: string;
   /** Font size in px measured on a 1080px-tall canvas; the preview scales it to the stage */
   fontSize: number;
+  fontFamily?: string;
   color: string;
   bold: boolean;
   italic: boolean;
   align: 'left' | 'center' | 'right';
   /** CSS color, or 'transparent' for no background box */
   backgroundColor: string;
+  outlineColor?: string;
+  outlineWidth?: number;
+  shadow?: boolean;
 }
 
 export interface StickerClipData {
@@ -94,6 +108,8 @@ export interface TimelineClip {
   text?: TextClipStyle;
   /** Present when kind === 'sticker' */
   sticker?: StickerClipData;
+  /** Optional entrance/exit animation for visual/overlay clips */
+  animation?: ClipAnimation;
 }
 
 export interface TimelineTrack {
@@ -159,6 +175,7 @@ export interface DesktopApi {
   revealFileInFolder: (filePath: string) => Promise<void>;
   saveProjectDialog: (project: ProjectState) => Promise<{ saved: boolean; filePath?: string }>;
   openProjectDialog: () => Promise<{ canceled: boolean; project?: ProjectState; filePath?: string }>;
+  openSrtDialog: () => Promise<{ canceled: boolean; fileName?: string; content?: string }>;
   checkFfmpegAvailable: () => Promise<{ available: boolean; ffmpegPath: string; ffprobePath: string }>;
 }
 
