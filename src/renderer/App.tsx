@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { computeTimelineDuration } from '../core/exportPlan';
 import {
   addAssetToTimeline,
+  addStickerClipToTimeline,
+  addTextClipToTimeline,
   commitHistoryState,
   createClipId,
   createHistoryState,
@@ -18,8 +20,17 @@ import {
   updateClipAudio,
   updateClipSpeed,
   updateClipTransform,
+  updateStickerClip,
+  updateTextClip,
 } from '../core/timeline';
-import type { MediaAsset, MediaKind, ProjectState, WorkspaceTab } from '../shared/types';
+import type {
+  MediaAsset,
+  MediaKind,
+  ProjectState,
+  StickerClipData,
+  TextClipStyle,
+  WorkspaceTab,
+} from '../shared/types';
 import { ExportModal } from './components/ExportModal';
 import { InspectorPanel } from './components/InspectorPanel';
 import { MediaPanel } from './components/MediaPanel';
@@ -204,6 +215,47 @@ export default function App() {
     [applyProjectChange]
   );
 
+  const handleAddTextClip = useCallback(
+    (style?: Partial<TextClipStyle>) => {
+      const newClipId = createClipId();
+      applyProjectChange((prev) =>
+        addTextClipToTimeline(prev, { clipId: newClipId, startTime: playhead, text: style }).project
+      );
+      setSelectedClipId(newClipId);
+    },
+    [applyProjectChange, playhead]
+  );
+
+  const handleAddStickerClip = useCallback(
+    (glyph: string) => {
+      const newClipId = createClipId();
+      applyProjectChange((prev) =>
+        addStickerClipToTimeline(prev, glyph, { clipId: newClipId, startTime: playhead }).project
+      );
+      setSelectedClipId(newClipId);
+    },
+    [applyProjectChange, playhead]
+  );
+
+  const handleUpdateText = useCallback(
+    (clipId: string, patch: Partial<TextClipStyle>, transient = false) => {
+      applyProjectChange((prev) => updateTextClip(prev, clipId, patch), !transient);
+    },
+    [applyProjectChange]
+  );
+
+  const handleCommitTextEdit = useCallback(() => {
+    // One undo checkpoint per typing burst; transient updates never enter history.
+    applyProjectChange((prev) => ({ ...prev }));
+  }, [applyProjectChange]);
+
+  const handleUpdateSticker = useCallback(
+    (clipId: string, patch: Partial<StickerClipData>) => {
+      applyProjectChange((prev) => updateStickerClip(prev, clipId, patch));
+    },
+    [applyProjectChange]
+  );
+
   const handleSplitAtPlayhead = useCallback(() => {
     const target = findTargetClipAtPlayhead(project, selectedClipId, playhead);
     if (!target) return;
@@ -364,6 +416,8 @@ export default function App() {
           onImportPaths={(p) => void handleImportPaths(p)}
           onImportWebFiles={(f) => void handleImportWebFiles(f)}
           onAddToTimeline={(asset) => handleAddToTimeline(asset)}
+          onAddText={handleAddTextClip}
+          onAddSticker={handleAddStickerClip}
         />
 
         <PreviewPlayer
@@ -410,6 +464,9 @@ export default function App() {
               updateClipSpeed(p, clipId, asset?.duration || 10, speed)
             );
           }}
+          onUpdateText={handleUpdateText}
+          onCommitTextEdit={handleCommitTextEdit}
+          onUpdateSticker={handleUpdateSticker}
           onDeleteClip={handleDeleteSelected}
         />
       </main>

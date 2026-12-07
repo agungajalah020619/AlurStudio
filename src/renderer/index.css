@@ -1065,3 +1065,199 @@ input[type='range'].cc-slider::-webkit-slider-thumb {
 .cc-spin {
   animation: cc-spin 1s linear infinite;
 }
+
+/* Keyboard focus: visible indicator for every control, including inputs with outline: none */
+:focus-visible {
+  outline: 2px solid var(--cc-accent);
+  outline-offset: 1px;
+}
+
+.cc-slider:focus-visible,
+.cc-num-input:focus-visible,
+.cc-text-input:focus-visible,
+.cc-select-input:focus-visible,
+.cc-project-input:focus-visible,
+.cc-inspector-textarea:focus-visible {
+  outline: 2px solid var(--cc-accent);
+  outline-offset: 2px;
+}
+
+/* Text & Sticker panels */
+.cc-text-presets {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cc-text-preset {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 16px 10px 12px;
+  background: var(--cc-bg-surface);
+  border: 1px solid var(--cc-border);
+  border-radius: 8px;
+  transition: border-color 0.12s ease;
+}
+
+.cc-text-preset:hover {
+  border-color: var(--cc-accent);
+}
+
+.cc-text-preset-preview {
+  max-width: 100%;
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+.cc-text-preset-label {
+  font-size: 11px;
+  color: var(--cc-text-secondary);
+}
+
+.cc-panel-hint {
+  padding: 0 12px 12px;
+  font-size: 10px;
+  color: var(--cc-text-muted);
+  line-height: 1.5;
+}
+
+.cc-sticker-groups {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 10px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cc-sticker-group-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--cc-text-secondary);
+  padding: 2px 0;
+}
+
+.cc-sticker-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.cc-sticker-btn {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  border-radius: 6px;
+  background: var(--cc-bg-surface);
+  border: 1px solid var(--cc-border);
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.cc-sticker-btn:hover {
+  border-color: var(--cc-accent);
+  background: var(--cc-accent-soft);
+}
+
+/* Text & sticker layers on the preview stage */
+.cc-stage-overlay-pos {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.cc-stage-text {
+  max-width: 88%;
+  padding: 6px 12px;
+  line-height: 1.25;
+  white-space: pre-wrap;
+  word-break: break-word;
+  pointer-events: none;
+}
+
+.cc-stage-sticker {
+  line-height: 1;
+  pointer-events: none;
+}
+
+.cc-stage-text.selected,
+.cc-stage-sticker.selected {
+  outline: 1.5px dashed var(--cc-accent);
+  outline-offset: 5px;
+}
+
+/* Timeline chips for text and sticker clips */
+.cc-clip.text {
+  background: #14323c;
+  border-color: #1e5a68;
+}
+
+.cc-clip.sticker {
+  background: #251f38;
+  border-color: #3f3660;
+}
+
+/* Inspector: text and sticker clip editing */
+.cc-inspector-textarea {
+  width: 100%;
+  min-height: 64px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #111216;
+  border: 1px solid var(--cc-border);
+  color: var(--cc-text-primary);
+  font: inherit;
+  line-height: 1.45;
+  resize: vertical;
+  outline: none;
+}
+
+.cc-inspector-textarea:focus {
+  border-color: var(--cc-accent);
+}
+
+.cc-toggle-row {
+  display: flex;
+  gap: 6px;
+}
+
+.cc-style-toggle {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  background: var(--cc-bg-root);
+  border: 1px solid var(--cc-border);
+  color: var(--cc-text-secondary);
+}
+
+.cc-style-toggle.active {
+  border-color: var(--cc-accent);
+  color: var(--cc-accent);
+  background: var(--cc-accent-soft);
+}
+
+.cc-color-input {
+  width: 100%;
+  height: 26px;
+  padding: 0 2px;
+  border: 1px solid var(--cc-border);
+  border-radius: 5px;
+  background: var(--cc-bg-root);
+  cursor: pointer;
+}
+
+.cc-prop-hint {
+  font-size: 10px;
+  color: var(--cc-text-muted);
+  line-height: 1.5;
+}

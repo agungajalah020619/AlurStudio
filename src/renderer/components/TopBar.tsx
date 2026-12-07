@@ -44,8 +44,8 @@ interface TopBarProps {
 const WORKSPACE_TABS: Array<{ id: WorkspaceTab; label: string; icon: typeof Film; ready: boolean }> = [
   { id: 'media', label: 'Media', icon: Film, ready: true },
   { id: 'audio', label: 'Audio', icon: Music, ready: true },
-  { id: 'text', label: 'Teks', icon: Type, ready: false },
-  { id: 'stickers', label: 'Stiker', icon: Sticker, ready: false },
+  { id: 'text', label: 'Teks', icon: Type, ready: true },
+  { id: 'stickers', label: 'Stiker', icon: Sticker, ready: true },
   { id: 'effects', label: 'Efek', icon: Sparkles, ready: false },
   { id: 'transitions', label: 'Transisi', icon: Wand2, ready: false },
   { id: 'adjustment', label: 'Penyesuaian', icon: Sliders, ready: false },
