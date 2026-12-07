@@ -266,6 +266,56 @@ export function trimClipEnd(
   };
 }
 
+export function findTargetClipAtPlayhead(
+  project: ProjectState,
+  selectedClipId: string | null,
+  playhead: number
+): TimelineClip | null {
+  const hits = project.clips.filter(
+    (c) => playhead > c.startTime + MIN_CLIP_DURATION && playhead < c.startTime + c.duration - MIN_CLIP_DURATION
+  );
+  if (hits.length === 0) return null;
+  if (selectedClipId) {
+    const selectedHit = hits.find((c) => c.id === selectedClipId);
+    if (selectedHit) return selectedHit;
+  }
+  const rank = (c: TimelineClip) => {
+    const kind = project.tracks.find((t) => t.id === c.trackId)?.kind;
+    if (kind === 'main') return 0;
+    if (kind === 'overlay') return 1;
+    return 2;
+  };
+  return [...hits].sort((a, b) => rank(a) - rank(b))[0] || null;
+}
+
+export function trimClipHeadToPlayhead(
+  project: ProjectState,
+  clipId: string,
+  assetDuration: number,
+  playhead: number
+): ProjectState {
+  const clip = project.clips.find((c) => c.id === clipId);
+  if (!clip) return project;
+  if (playhead <= clip.startTime + MIN_CLIP_DURATION || playhead >= clip.startTime + clip.duration - MIN_CLIP_DURATION) {
+    return project;
+  }
+  return trimClipStart(project, clipId, assetDuration, playhead);
+}
+
+export function trimClipTailToPlayhead(
+  project: ProjectState,
+  clipId: string,
+  assetDuration: number,
+  playhead: number
+): ProjectState {
+  const clip = project.clips.find((c) => c.id === clipId);
+  if (!clip) return project;
+  if (playhead <= clip.startTime + MIN_CLIP_DURATION || playhead >= clip.startTime + clip.duration - MIN_CLIP_DURATION) {
+    return project;
+  }
+  return trimClipEnd(project, clipId, assetDuration, playhead);
+}
+
 export function moveClip(
   project: ProjectState,
   clipId: string,

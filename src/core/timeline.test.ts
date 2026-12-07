@@ -5,12 +5,15 @@ import {
   createHistoryState,
   createInitialProject,
   deleteClip,
+  findTargetClipAtPlayhead,
   moveClip,
   redoHistory,
   snapTimeToTargets,
   splitClipAtTime,
   trimClipEnd,
+  trimClipHeadToPlayhead,
   trimClipStart,
+  trimClipTailToPlayhead,
   undoHistory,
   updateClipSpeed,
 } from './timeline';
@@ -137,5 +140,21 @@ describe('timeline operations', () => {
     expect(hist.present.clips).toHaveLength(1);
     hist = redoHistory(hist);
     expect(hist.present.clips).toHaveLength(0);
+  });
+
+  it('finds active clip at playhead and trims head or tail to playhead cleanly', () => {
+    const p0 = createInitialProject('PlayheadTrim');
+    const v1 = makeVideoAsset('v1', 10);
+    const added = addAssetToTimeline(p0, v1);
+
+    const active = findTargetClipAtPlayhead(added.project, null, 3);
+    expect(active?.id).toBe(added.clipId);
+
+    const trimmedHead = trimClipHeadToPlayhead(added.project, added.clipId, 10, 2.5);
+    expect(trimmedHead.clips[0].startTime).toBe(2.5);
+    expect(trimmedHead.clips[0].sourceStart).toBe(2.5);
+
+    const trimmedTail = trimClipTailToPlayhead(trimmedHead, added.clipId, 10, 6);
+    expect(trimmedTail.clips[0].duration).toBe(3.5);
   });
 });
