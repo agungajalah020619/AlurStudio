@@ -346,7 +346,7 @@ export function PreviewPlayer({
                 inset: 0,
                 display: 'grid',
                 placeItems: 'center',
-                color: '#4b5563',
+                color: '#9ca3af',
                 fontSize: 12,
                 textAlign: 'center',
                 padding: 16,

@@ -208,6 +208,7 @@ export function InspectorPanel({
                       type="button"
                       className={`cc-style-toggle ${textClip.bold ? 'active' : ''}`}
                       aria-pressed={textClip.bold}
+                      aria-label="Tebal"
                       title="Tebal"
                       onClick={() => onUpdateText(selectedClip.id, { bold: !textClip.bold })}
                     >
@@ -217,6 +218,7 @@ export function InspectorPanel({
                       type="button"
                       className={`cc-style-toggle ${textClip.italic ? 'active' : ''}`}
                       aria-pressed={textClip.italic}
+                      aria-label="Miring"
                       title="Miring"
                       onClick={() =>
                         onUpdateText(selectedClip.id, { italic: !textClip.italic })
@@ -236,6 +238,7 @@ export function InspectorPanel({
                         type="button"
                         className={`cc-style-toggle ${textClip.align === align ? 'active' : ''}`}
                         aria-pressed={textClip.align === align}
+                        aria-label={`Rata ${align === 'left' ? 'kiri' : align === 'center' ? 'tengah' : 'kanan'}`}
                         title={`Rata ${align === 'left' ? 'kiri' : align === 'center' ? 'tengah' : 'kanan'}`}
                         onClick={() => onUpdateText(selectedClip.id, { align })}
                       >
