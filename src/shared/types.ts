@@ -125,6 +125,7 @@ export interface DesktopApi {
   onMaximizeChange: (cb: (maximized: boolean) => void) => () => void;
   openMediaDialog: () => Promise<MediaAsset[]>;
   importMediaPaths: (filePaths: string[]) => Promise<MediaAsset[]>;
+  getDroppedFilePath: (file: File) => string;
   chooseExportPath: (defaultName: string) => Promise<string | null>;
   startExport: (project: ProjectState, settings: ExportSettings) => Promise<{ jobId: string }>;
   cancelExport: (jobId: string) => Promise<boolean>;

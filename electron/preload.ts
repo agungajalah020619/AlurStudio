@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { DesktopApi, ExportProgressEvent, ExportSettings, ProjectState } from '../src/shared/types';
 
 const api: DesktopApi = {
@@ -15,6 +15,13 @@ const api: DesktopApi = {
   },
   openMediaDialog: () => ipcRenderer.invoke('media:openDialog'),
   importMediaPaths: (filePaths: string[]) => ipcRenderer.invoke('media:importPaths', filePaths),
+  getDroppedFilePath: (file: File) => {
+    try {
+      return webUtils.getPathForFile(file);
+    } catch {
+      return '';
+    }
+  },
   chooseExportPath: (defaultName: string) => ipcRenderer.invoke('export:choosePath', defaultName),
   startExport: (project: ProjectState, settings: ExportSettings) =>
     ipcRenderer.invoke('export:start', project, settings),
