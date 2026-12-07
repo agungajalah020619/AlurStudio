@@ -1,0 +1,38 @@
+:root {
+  color-scheme: dark;
+  --cc-bg-root: #111215;
+  --cc-bg-panel: #18191e;
+  --cc-bg-surface: #202229;
+  --cc-bg-elevated: #272a33;
+  --cc-border: #2c2f38;
+  --cc-text-primary: #f3f4f6;
+  --cc-text-secondary: #9ca3af;
+  --cc-accent: #00cae0;
+  --cc-accent-hover: #22e0f5;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--cc-bg-root);
+  color: var(--cc-text-primary);
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  user-select: none;
+}
+
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+.app-drag {
+  -webkit-app-region: drag;
+}
