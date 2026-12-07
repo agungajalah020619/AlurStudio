@@ -2,13 +2,13 @@ import {
   Download,
   Film,
   FolderOpen,
-  Maximize2,
-  Minimize2,
+  Minus,
   Music,
   Redo2,
   Save,
   Sliders,
   Sparkles,
+  Square,
   Sticker,
   Type,
   Undo2,
@@ -209,7 +209,7 @@ export function TopBar({
         {isElectron && (
           <div className="cc-win-controls">
             <button type="button" className="cc-win-btn" onClick={onMinimize} title="Minimize">
-              <Minimize2 size={13} />
+              <Minus size={13} />
             </button>
             <button
               type="button"
@@ -217,7 +217,7 @@ export function TopBar({
               onClick={onMaximize}
               title={isMaximized ? 'Pulihkan' : 'Perbesar'}
             >
-              <Maximize2 size={13} />
+              <Square size={11} />
             </button>
             <button type="button" className="cc-win-btn close" onClick={onClose} title="Tutup">
               <X size={14} />

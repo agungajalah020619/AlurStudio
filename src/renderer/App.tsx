@@ -3,6 +3,7 @@ import { computeTimelineDuration } from '../core/exportPlan';
 import {
   addAssetToTimeline,
   commitHistoryState,
+  createClipId,
   createHistoryState,
   createInitialProject,
   defaultClipTransform,
@@ -19,6 +20,7 @@ import {
   updateClipTransform,
 } from '../core/timeline';
 import type { MediaAsset, MediaKind, ProjectState, WorkspaceTab } from '../shared/types';
+import { ExportModal } from './components/ExportModal';
 import { InspectorPanel } from './components/InspectorPanel';
 import { MediaPanel } from './components/MediaPanel';
 import { PreviewPlayer } from './components/PreviewPlayer';
@@ -91,6 +93,15 @@ export default function App() {
   const [snapEnabled, setSnapEnabled] = useState(true);
   const [importing, setImporting] = useState(false);
   const [isMaximized, setIsMaximized] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => {
+      setToastMsg((curr) => (curr === msg ? null : curr));
+    }, 2800);
+  }, []);
 
   const totalDuration = useMemo(() => computeTimelineDuration(project.clips), [project.clips]);
 
@@ -184,13 +195,11 @@ export default function App() {
 
   const handleAddToTimeline = useCallback(
     (asset: MediaAsset, trackId?: string, startTime?: number) => {
-      let createdId = '';
-      applyProjectChange((prev) => {
-        const res = addAssetToTimeline(prev, asset, { trackId, startTime });
-        createdId = res.clipId;
-        return res.project;
-      });
-      if (createdId) setSelectedClipId(createdId);
+      const newClipId = createClipId();
+      applyProjectChange((prev) =>
+        addAssetToTimeline(prev, asset, { trackId, startTime, clipId: newClipId }).project
+      );
+      setSelectedClipId(newClipId);
     },
     [applyProjectChange]
   );
@@ -198,13 +207,17 @@ export default function App() {
   const handleSplitAtPlayhead = useCallback(() => {
     const target = findTargetClipAtPlayhead(project, selectedClipId, playhead);
     if (!target) return;
-    let nextRightId: string | null = null;
+    const rightClipId = createClipId();
+    let didSplit = false;
     applyProjectChange((prev) => {
-      const res = splitClipAtTime(prev, target.id, playhead);
-      nextRightId = res.rightClipId;
+      const res = splitClipAtTime(prev, target.id, playhead, rightClipId);
+      didSplit = Boolean(res.rightClipId);
       return res.project;
     });
-    if (nextRightId) setSelectedClipId(nextRightId);
+    const probeCheck = splitClipAtTime(project, target.id, playhead, rightClipId);
+    if (didSplit || probeCheck.rightClipId) {
+      setSelectedClipId(rightClipId);
+    }
   }, [applyProjectChange, playhead, project, selectedClipId]);
 
   const handleTrimHeadToPlayhead = useCallback(() => {
@@ -231,13 +244,38 @@ export default function App() {
     setSelectedClipId(null);
   }, [applyProjectChange, selectedClipId]);
 
+  const handleSaveProject = useCallback(async () => {
+    if (!window.capcutApi) return;
+    const res = await window.capcutApi.saveProjectDialog(project);
+    if (res.saved && res.filePath) {
+      showToast(`Proyek disimpan: ${res.filePath.split(/[\\/]/).pop()}`);
+    }
+  }, [project, showToast]);
+
+  const handleOpenProject = useCallback(async () => {
+    if (!window.capcutApi) return;
+    const res = await window.capcutApi.openProjectDialog();
+    if (!res.canceled && res.project) {
+      setHistory(createHistoryState(res.project));
+      setPlayhead(0);
+      setSelectedClipId(null);
+      showToast(`Proyek dibuka: ${res.project.name}`);
+    }
+  }, [showToast]);
+
   // Keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
-      if (e.code === 'Space') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        void handleSaveProject();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') {
+        e.preventDefault();
+        void handleOpenProject();
+      } else if (e.code === 'Space') {
         e.preventDefault();
         if (!isPlaying && totalDuration > 0 && playhead >= totalDuration) {
           setPlayhead(0);
@@ -271,6 +309,8 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     handleDeleteSelected,
+    handleOpenProject,
+    handleSaveProject,
     handleSplitAtPlayhead,
     isPlaying,
     playhead,
@@ -304,17 +344,12 @@ export default function App() {
         isMaximized={isMaximized}
         isElectron={Boolean(window.capcutApi?.isElectron)}
         onImportClick={() => void handleOpenImportDialog()}
-        onSaveProject={() => void window.capcutApi?.saveProjectDialog(project)}
-        onOpenProject={() => {
-          void window.capcutApi?.openProjectDialog().then((res) => {
-            if (!res.canceled && res.project) {
-              setHistory(createHistoryState(res.project));
-              setPlayhead(0);
-              setSelectedClipId(null);
-            }
-          });
+        onSaveProject={() => void handleSaveProject()}
+        onOpenProject={() => void handleOpenProject()}
+        onOpenExport={() => {
+          setIsPlaying(false);
+          setExportOpen(true);
         }}
-        onOpenExport={() => {}}
         onMinimize={() => void window.capcutApi?.minimizeWindow()}
         onMaximize={() => void window.capcutApi?.maximizeWindow()}
         onClose={() => void window.capcutApi?.closeWindow()}
@@ -408,6 +443,16 @@ export default function App() {
           setHistory((curr) => commitHistoryState({ ...curr, present: before }, after))
         }
       />
+
+      {exportOpen && (
+        <ExportModal
+          project={project}
+          totalDuration={totalDuration}
+          onClose={() => setExportOpen(false)}
+        />
+      )}
+
+      {toastMsg && <div className="cc-toast">{toastMsg}</div>}
     </div>
   );
 }
