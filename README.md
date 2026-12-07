@@ -39,11 +39,12 @@
   - Zoom timeline, sesuaikan panjang otomatis (`Fit`), serta kunci, sembunyikan, dan bisukan masing-masing track.
   - Riwayat `Undo` (`Ctrl+Z`) dan `Redo` (`Ctrl+Y`).
 - **Inspector Properti Klip:** Pengaturan `Skala`, `Posisi X/Y`, `Putar`, dan `Opasitas`; kontrol `Volume`, `Bisukan`, `Fade In`, dan `Fade Out` audio; serta pengatur kecepatan putar klip (`0.25x` hingga `4.0x`).
+- **Teks & Stiker di Timeline (Awal Fase 2):** Prasetel teks (`Judul`, `Subjudul`, `Teks`, `Sorotan`) dan stiker emoji yang ditambahkan sekali klik di posisi playhead ke track `Overlay`. Isi, ukuran, warna, gaya, perataan, dan warna latar teks diedit di inspector; stiker dan teks bisa digeser langsung di pratinjau dengan chip berwarna khusus di timeline.
 - **Ekspor MP4 Nyata & Simpan Proyek:** Render timeline multi-track menjadi video **MP4 (H.264 + AAC)** lewat FFmpeg pada pilihan `480p`, `720p`, `1080p`, hingga `4K` lengkap dengan progress bar real-time, pembatalan, serta simpan/buka proyek `.ccproj` (`Ctrl+S` / `Ctrl+O`).
 
 ## Peta Pengembangan Lanjutan
 
-1. **Fase 2 (Teks, Subtitle & Stiker):** Tambah layer teks di timeline, ubah font/warna/bayangan langsung di kanvas, animasi masuk/keluar teks, impor file subtitle `.srt`, dan overlay stiker grafis.
+1. **Fase 2 (Teks, Subtitle & Stiker) — sedang berjalan:** Melanjutkan panel Teks & Stiker yang sudah aktif: pilihan font, bayangan/garis tepi teks, animasi masuk/keluar, impor subtitle `.srt`, serta render overlay teks/stiker ke video ekspor MP4 lewat FFmpeg (`drawtext`/`overlay`).
 2. **Fase 3 (Efek, Filter Warna & Transisi):** Preset filter sinematik, panel penyesuaian warna (`Brightness`, `Contrast`, `Saturation`, `Temperature`), serta transisi antar klip pada track utama (`Cross Dissolve`, `Slide`, `Zoom`).
 3. **Fase 4 (Fitur Lanjutan Desktop):** Keyframe animasi untuk skala/posisi/opasitas di sepanjang durasi klip, `Chroma Key` (hapus latar hijau), kurva kecepatan (`Speed Curve`), dan mode proxy agar pratinjau video 4K tetap ringan.
 
