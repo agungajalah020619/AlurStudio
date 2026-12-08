@@ -252,11 +252,61 @@ fn render_right_cluster(
 
         if action == HeaderUtilityAction::Settings && state.is_active(HeaderUtilityAction::Settings) {
             show_settings_popup(ui, btn_rect, state);
+        } else if action == HeaderUtilityAction::Feedback
+            && state.is_active(HeaderUtilityAction::Feedback)
+        {
+            show_feedback_popup(ui, btn_rect, state);
         }
 
         if resp.hovered() && !state.is_active(action) {
             show_header_tooltip(ui, btn_rect, action.label());
         }
+    }
+}
+
+/// Renders the compact Feedback / Notifications dropdown menu below the `!` icon.
+fn show_feedback_popup(ui: &egui::Ui, anchor_rect: Rect, state: &mut HeaderState) {
+    let menu_width = 140.0;
+    let screen_max_x = ui.ctx().content_rect().max.x;
+    let x = (anchor_rect.left() - 10.0).clamp(8.0, (screen_max_x - menu_width - 10.0).max(8.0));
+    let y = anchor_rect.max.y + 5.0;
+
+    let area_resp = egui::Area::new(ui.scope_id().with("feedback_dropdown_popup"))
+        .order(egui::Order::Foreground)
+        .fixed_pos(Pos2::new(x, y))
+        .show(ui.ctx(), |ui| {
+            let frame = egui::Frame::NONE
+                .fill(egui::Color32::from_rgb(35, 37, 39))
+                .stroke(Stroke::new(1.0, egui::Color32::from_rgb(50, 52, 54)))
+                .corner_radius(CornerRadius::same(8))
+                .inner_margin(egui::Margin::symmetric(6, 5))
+                .shadow(egui::Shadow {
+                    offset: [0, 6],
+                    blur: 16,
+                    spread: 0,
+                    color: egui::Color32::from_black_alpha(110),
+                });
+
+            frame.show(ui, |ui| {
+                ui.set_width(menu_width - 14.0);
+                ui.spacing_mut().item_spacing.y = 1.0;
+
+                for label in ["Feedback", "Notifications"] {
+                    if draw_popup_menu_row(ui, label, false).clicked() {
+                        state.active_utility = None;
+                    }
+                }
+            });
+        });
+
+    let clicked_outside = ui.input(|i| {
+        i.pointer.primary_clicked()
+            && i.pointer
+                .interact_pos()
+                .is_some_and(|p| !area_resp.response.rect.contains(p) && !anchor_rect.contains(p))
+    });
+    if clicked_outside || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+        state.active_utility = None;
     }
 }
 
