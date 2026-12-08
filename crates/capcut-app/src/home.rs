@@ -1,4 +1,8 @@
-use eframe::egui::{self, Color32, CornerRadius, CursorIcon, FontFamily, FontId, Pos2, Rect, Sense, Stroke, Vec2};
+use eframe::egui::{
+    self,
+    text::{LayoutJob, TextFormat},
+    Color32, CornerRadius, CursorIcon, FontFamily, FontId, Pos2, Rect, Sense, Stroke, Vec2,
+};
 
 use crate::app::HERO_BOLD_FONT_FAMILY;
 
@@ -23,15 +27,23 @@ pub fn show_create_project_banner(ui: &mut egui::Ui) {
     paint_rounded_cyan_banner(ui.painter(), banner_rect, 8.0, resp.hovered());
 
     // Center lockup: dark tile with cyan `+` + Segoe UI Bold "Create project"
-    let label_galley = ui.painter().layout_no_wrap(
+    let label_color = Color32::from_rgb(4, 17, 21);
+    let mut job = LayoutJob::single_section(
         "Create project".to_owned(),
-        FontId::new(22.5, FontFamily::Name(HERO_BOLD_FONT_FAMILY.into())),
-        Color32::from_rgb(4, 17, 21),
+        TextFormat {
+            font_id: FontId::new(24.0, FontFamily::Name(HERO_BOLD_FONT_FAMILY.into())),
+            color: label_color,
+            extra_letter_spacing: 0.45,
+            ..Default::default()
+        },
     );
+    job.wrap.max_width = f32::INFINITY;
+    let label_galley = ui.painter().layout_job(job);
+
     let icon_box_size = 27.0;
-    let gap = 14.0;
+    let gap = 16.5;
     let total_w = icon_box_size + gap + label_galley.size().x;
-    let start_x = (banner_rect.center().x - total_w * 0.5 - 7.0).round();
+    let start_x = (banner_rect.center().x - total_w * 0.5).round();
     let center_y = banner_rect.center().y.round();
 
     let box_rect = Rect::from_min_size(
@@ -50,10 +62,9 @@ pub fn show_create_project_banner(ui: &mut egui::Ui) {
 
     let text_pos = Pos2::new(
         (box_rect.max.x + gap).round(),
-        (center_y - label_galley.size().y * 0.5 - 0.5).round(),
+        (center_y - label_galley.size().y * 0.5 - 1.5).round(),
     );
-    ui.painter()
-        .galley(text_pos, label_galley, Color32::from_rgb(4, 17, 21));
+    ui.painter().galley(text_pos, label_galley, label_color);
 }
 
 fn paint_rounded_cyan_banner(painter: &egui::Painter, rect: Rect, radius: f32, hovered: bool) {
