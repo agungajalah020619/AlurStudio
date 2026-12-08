@@ -11,8 +11,8 @@ use crate::{header, home};
 
 /// Custom font family name for the top-left AlurStudio brand wordmark.
 pub const BRAND_FONT_FAMILY: &str = "AlurStudioBrand";
-/// Custom bold font family name for hero headings like "Create project".
-pub const HERO_BOLD_FONT_FAMILY: &str = "AlurStudioBold";
+/// Custom geometric sans font family name for hero headings like "Create project".
+pub const HERO_FONT_FAMILY: &str = "AlurStudioHero";
 
 /// Converts a framework-agnostic RGB token into an opaque `egui::Color32`.
 pub const fn rgb(color: Rgb) -> Color32 {
@@ -66,6 +66,17 @@ fn load_brand_mark(ctx: &egui::Context) -> Option<egui::TextureHandle> {
 fn configure_fonts(ctx: &egui::Context) {
     let mut fonts = FontDefinitions::default();
 
+    fonts.font_data.insert(
+        "inter_semibold".to_owned(),
+        Arc::new(FontData::from_static(include_bytes!(
+            "../assets/fonts/Inter-SemiBold.ttf"
+        ))),
+    );
+    fonts.families.insert(
+        FontFamily::Name(HERO_FONT_FAMILY.into()),
+        vec!["inter_semibold".to_owned()],
+    );
+
     #[cfg(target_os = "windows")]
     {
         if let Ok(bytes) = std::fs::read(r"C:\Windows\Fonts\segoeui.ttf") {
@@ -86,15 +97,6 @@ fn configure_fonts(ctx: &egui::Context) {
                 vec!["segoe_ui_semibold".to_owned()],
             );
         }
-        if let Ok(bytes) = std::fs::read(r"C:\Windows\Fonts\segoeuib.ttf") {
-            fonts
-                .font_data
-                .insert("segoe_ui_bold".to_owned(), Arc::new(FontData::from_owned(bytes)));
-            fonts.families.insert(
-                FontFamily::Name(HERO_BOLD_FONT_FAMILY.into()),
-                vec!["segoe_ui_bold".to_owned()],
-            );
-        }
     }
 
     if !fonts
@@ -109,19 +111,6 @@ fn configure_fonts(ctx: &egui::Context) {
         fonts
             .families
             .insert(FontFamily::Name(BRAND_FONT_FAMILY.into()), fallback);
-    }
-    if !fonts
-        .families
-        .contains_key(&FontFamily::Name(HERO_BOLD_FONT_FAMILY.into()))
-    {
-        let fallback = fonts
-            .families
-            .get(&FontFamily::Name(BRAND_FONT_FAMILY.into()))
-            .cloned()
-            .unwrap_or_default();
-        fonts
-            .families
-            .insert(FontFamily::Name(HERO_BOLD_FONT_FAMILY.into()), fallback);
     }
 
     ctx.set_fonts(fonts);
