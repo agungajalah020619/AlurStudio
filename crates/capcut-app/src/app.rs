@@ -1,11 +1,16 @@
+use std::sync::Arc;
+
 use capcut_core::header::HeaderState;
 use capcut_core::theme::{LayoutMetrics, Palette, Rgb};
 use eframe::egui::{
-    self, Color32, CornerRadius, CursorIcon, Frame, Margin, Pos2, Rect, ResizeDirection, Sense,
-    Stroke, ViewportCommand,
+    self, Color32, CornerRadius, CursorIcon, FontData, FontDefinitions, FontFamily, Frame, Margin,
+    Pos2, Rect, ResizeDirection, Sense, Stroke, ViewportCommand,
 };
 
 use crate::header;
+
+/// Custom font family name for the top-left CapCut brand wordmark.
+pub const BRAND_FONT_FAMILY: &str = "CapCutBrand";
 
 /// Converts a framework-agnostic RGB token into an opaque `egui::Color32`.
 pub const fn rgb(color: Rgb) -> Color32 {
@@ -15,12 +20,13 @@ pub const fn rgb(color: Rgb) -> Color32 {
 /// Top-level Rust + egui application state for CapCut Desktop.
 pub struct CapCutApp {
     header_state: HeaderState,
-    brand_mark: Option<egui::TextureHandle>,
 }
 
 impl CapCutApp {
-    /// Initializes dark theme visuals, brand logo texture, and initial desktop shell state.
+    /// Initializes CapCut dark teal visuals, Windows Segoe UI fonts, and shell state.
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        configure_fonts(&cc.egui_ctx);
+
         let mut visuals = egui::Visuals::dark();
         visuals.window_fill = rgb(Palette::BG_WINDOW);
         visuals.panel_fill = rgb(Palette::BG_WINDOW);
@@ -28,27 +34,52 @@ impl CapCutApp {
         visuals.override_text_color = Some(rgb(Palette::TEXT_PRIMARY));
         cc.egui_ctx.set_visuals(visuals);
 
-        let brand_mark = load_brand_mark(&cc.egui_ctx);
-
         Self {
             header_state: HeaderState::default(),
-            brand_mark,
         }
     }
 }
 
-fn load_brand_mark(ctx: &egui::Context) -> Option<egui::TextureHandle> {
-    let bytes = include_bytes!("../assets/brand-mark.png");
-    let icon = eframe::icon_data::from_png_bytes(bytes).ok()?;
-    let color_image = egui::ColorImage::from_rgba_unmultiplied(
-        [icon.width as usize, icon.height as usize],
-        &icon.rgba,
-    );
-    Some(ctx.load_texture(
-        "capcut_brand_mark",
-        color_image,
-        egui::TextureOptions::LINEAR,
-    ))
+fn configure_fonts(ctx: &egui::Context) {
+    let mut fonts = FontDefinitions::default();
+
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(bytes) = std::fs::read(r"C:\Windows\Fonts\segoeui.ttf") {
+            fonts
+                .font_data
+                .insert("segoe_ui".to_owned(), Arc::new(FontData::from_owned(bytes)));
+            if let Some(prop) = fonts.families.get_mut(&FontFamily::Proportional) {
+                prop.insert(0, "segoe_ui".to_owned());
+            }
+        }
+        if let Ok(bytes) = std::fs::read(r"C:\Windows\Fonts\seguisb.ttf") {
+            fonts.font_data.insert(
+                "segoe_ui_semibold".to_owned(),
+                Arc::new(FontData::from_owned(bytes)),
+            );
+            fonts.families.insert(
+                FontFamily::Name(BRAND_FONT_FAMILY.into()),
+                vec!["segoe_ui_semibold".to_owned()],
+            );
+        }
+    }
+
+    if !fonts
+        .families
+        .contains_key(&FontFamily::Name(BRAND_FONT_FAMILY.into()))
+    {
+        let fallback = fonts
+            .families
+            .get(&FontFamily::Proportional)
+            .cloned()
+            .unwrap_or_default();
+        fonts
+            .families
+            .insert(FontFamily::Name(BRAND_FONT_FAMILY.into()), fallback);
+    }
+
+    ctx.set_fonts(fonts);
 }
 
 impl eframe::App for CapCutApp {
@@ -92,13 +123,7 @@ impl eframe::App for CapCutApp {
                 };
 
                 // Custom CapCut top bar (brand mark on the left, utility & window controls on the right).
-                header::show(
-                    ui,
-                    &mut self.header_state,
-                    self.brand_mark.as_ref(),
-                    is_maximized,
-                    inner_corner,
-                );
+                header::show(ui, &mut self.header_state, is_maximized, inner_corner);
 
                 // Central workspace intentionally kept clean and empty for Phase 1.
                 egui::CentralPanel::default()

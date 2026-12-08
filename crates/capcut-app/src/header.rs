@@ -1,11 +1,11 @@
 use capcut_core::header::{HeaderState, HeaderUtilityAction, WindowControlAction};
 use capcut_core::theme::{LayoutMetrics, Palette};
 use eframe::egui::{
-    self, Align2, CornerRadius, FontId, Frame, Margin, Pos2, Rect, Sense, Stroke, Vec2,
+    self, Align2, CornerRadius, FontFamily, FontId, Frame, Margin, Pos2, Rect, Sense, Stroke, Vec2,
     ViewportCommand,
 };
 
-use crate::app::rgb;
+use crate::app::{BRAND_FONT_FAMILY, rgb};
 use crate::icons;
 
 /// Renders the custom frameless CapCut top bar containing the brand mark,
@@ -13,7 +13,6 @@ use crate::icons;
 pub fn show(
     ui: &mut egui::Ui,
     state: &mut HeaderState,
-    brand_mark: Option<&egui::TextureHandle>,
     is_maximized: bool,
     window_corners: CornerRadius,
 ) {
@@ -42,13 +41,15 @@ pub fn show(
             ui.set_clip_rect(full_rect);
 
             let right_controls_width = right_cluster_width();
-            let brand_cluster_width = 120.0_f32.min((full_rect.width() - right_controls_width).max(0.0));
+            let brand_cluster_width =
+                110.0_f32.min((full_rect.width() - right_controls_width).max(0.0));
 
             // 1. Draggable titlebar background across empty header space.
             let drag_rect = Rect::from_min_max(
                 Pos2::new(full_rect.min.x + brand_cluster_width, full_rect.min.y),
                 Pos2::new(
-                    (full_rect.max.x - right_controls_width).max(full_rect.min.x + brand_cluster_width),
+                    (full_rect.max.x - right_controls_width)
+                        .max(full_rect.min.x + brand_cluster_width),
                     full_rect.max.y,
                 ),
             );
@@ -65,7 +66,7 @@ pub fn show(
                 }
             }
 
-            // 2. Top-left CapCut brand logo + wordmark (also draggable / double-clickable).
+            // 2. Top-left CapCut brand logo + wordmark matching the native desktop UI.
             let brand_rect = Rect::from_min_size(
                 full_rect.min,
                 Vec2::new(brand_cluster_width, full_rect.height()),
@@ -81,44 +82,35 @@ pub fn show(
                 ui.send_viewport_cmd(ViewportCommand::StartDrag);
             }
 
-            let logo_size = Vec2::splat(19.0);
+            let logo_size = Vec2::new(
+                LayoutMetrics::BRAND_ICON_WIDTH,
+                LayoutMetrics::BRAND_ICON_HEIGHT,
+            );
             let logo_pos = Pos2::new(
                 full_rect.min.x + LayoutMetrics::HEADER_HORIZONTAL_PADDING,
                 full_rect.center().y - logo_size.y * 0.5,
             );
             let logo_rect = Rect::from_min_size(logo_pos, logo_size);
-            if let Some(texture) = brand_mark {
-                let uv = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
-                ui.painter().image(
-                    texture.id(),
-                    logo_rect,
-                    uv,
-                    egui::Color32::WHITE,
-                );
-            } else {
-                icons::draw_capcut_mark(ui.painter(), logo_rect, rgb(Palette::TEXT_PRIMARY));
-            }
+            let brand_color = rgb(Palette::BRAND_MUTED);
+            icons::draw_capcut_mark(ui.painter(), logo_rect, brand_color);
 
-            let label_pos = Pos2::new(logo_rect.max.x + 8.0, full_rect.center().y);
+            let label_pos = Pos2::new(
+                logo_rect.max.x + LayoutMetrics::BRAND_ICON_GAP,
+                full_rect.center().y - 0.5,
+            );
             ui.painter().text(
                 label_pos,
                 Align2::LEFT_CENTER,
                 "CapCut",
-                FontId::proportional(15.0),
-                rgb(Palette::TEXT_PRIMARY),
+                FontId::new(
+                    LayoutMetrics::BRAND_FONT_SIZE,
+                    FontFamily::Name(BRAND_FONT_FAMILY.into()),
+                ),
+                brand_color,
             );
 
             // 3. Top-right cluster: [Share] [Help/Update] [Feedback] [Settings] | [-] [□] [x]
             render_right_cluster(ui, full_rect, state, is_maximized);
-
-            // Subtle 1px separator line along the bottom of the top bar.
-            ui.painter().line_segment(
-                [
-                    Pos2::new(full_rect.min.x, full_rect.max.y - 0.5),
-                    Pos2::new(full_rect.max.x, full_rect.max.y - 0.5),
-                ],
-                Stroke::new(1.0, rgb(Palette::HEADER_BORDER)),
-            );
         });
 
     let _ = panel_response;
@@ -126,8 +118,8 @@ pub fn show(
 
 fn right_cluster_width() -> f32 {
     let utilities = HeaderUtilityAction::ALL.len() as f32;
-    let utility_width =
-        utilities * LayoutMetrics::UTILITY_BUTTON_SIZE + (utilities - 1.0) * LayoutMetrics::UTILITY_ICON_SPACING;
+    let utility_width = utilities * LayoutMetrics::UTILITY_BUTTON_SIZE
+        + (utilities - 1.0) * LayoutMetrics::UTILITY_ICON_SPACING;
     let divider_section = 18.0;
     let window_controls = 3.0 * LayoutMetrics::WINDOW_CONTROL_WIDTH;
     utility_width + divider_section + window_controls + 4.0
@@ -152,7 +144,10 @@ fn render_right_cluster(
 
     for control in controls {
         let btn_rect = Rect::from_min_size(
-            Pos2::new(cursor_x - LayoutMetrics::WINDOW_CONTROL_WIDTH, header_rect.min.y),
+            Pos2::new(
+                cursor_x - LayoutMetrics::WINDOW_CONTROL_WIDTH,
+                header_rect.min.y,
+            ),
             Vec2::new(LayoutMetrics::WINDOW_CONTROL_WIDTH, header_h),
         );
         cursor_x = btn_rect.min.x;
