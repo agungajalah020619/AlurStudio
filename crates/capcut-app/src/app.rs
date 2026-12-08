@@ -9,22 +9,22 @@ use eframe::egui::{
 
 use crate::header;
 
-/// Custom font family name for the top-left CapCut brand wordmark.
-pub const BRAND_FONT_FAMILY: &str = "CapCutBrand";
+/// Custom font family name for the top-left AlurStudio brand wordmark.
+pub const BRAND_FONT_FAMILY: &str = "AlurStudioBrand";
 
 /// Converts a framework-agnostic RGB token into an opaque `egui::Color32`.
 pub const fn rgb(color: Rgb) -> Color32 {
     Color32::from_rgb(color.r, color.g, color.b)
 }
 
-/// Top-level Rust + egui application state for CapCut Desktop.
-pub struct CapCutApp {
+/// Top-level Rust + egui application state for AlurStudio.
+pub struct AlurStudioApp {
     header_state: HeaderState,
     brand_mark: Option<egui::TextureHandle>,
 }
 
-impl CapCutApp {
-    /// Initializes CapCut dark teal visuals, Windows Segoe UI fonts, and shell state.
+impl AlurStudioApp {
+    /// Initializes dark teal visuals, Windows Segoe UI fonts, and shell state.
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         configure_fonts(&cc.egui_ctx);
 
@@ -52,7 +52,7 @@ fn load_brand_mark(ctx: &egui::Context) -> Option<egui::TextureHandle> {
         &icon.rgba,
     );
     Some(ctx.load_texture(
-        "capcut_brand_mark",
+        "alurstudio_brand_mark",
         color_image,
         egui::TextureOptions::LINEAR,
     ))
@@ -100,7 +100,7 @@ fn configure_fonts(ctx: &egui::Context) {
     ctx.set_fonts(fonts);
 }
 
-impl eframe::App for CapCutApp {
+impl eframe::App for AlurStudioApp {
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
         egui::Rgba::TRANSPARENT.to_array()
     }
@@ -140,7 +140,7 @@ impl eframe::App for CapCutApp {
                     CornerRadius::same(LayoutMetrics::WINDOW_CORNER_RADIUS.saturating_sub(1))
                 };
 
-                // Custom CapCut top bar (brand mark on the left, utility & window controls on the right).
+                // Custom AlurStudio top bar (brand mark on the left, utility & window controls on the right).
                 header::show(
                     ui,
                     &mut self.header_state,
