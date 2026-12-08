@@ -262,10 +262,10 @@ fn render_right_cluster(
 
 /// Renders the CapCut-style Settings dropdown menu anchored below the Settings button.
 fn show_settings_popup(ui: &egui::Ui, anchor_rect: Rect, state: &mut HeaderState) {
-    let menu_width = 206.0;
+    let menu_width = 194.0;
     let screen_max_x = ui.ctx().content_rect().max.x;
     let x = (anchor_rect.left() - 22.0).clamp(8.0, (screen_max_x - menu_width - 10.0).max(8.0));
-    let y = anchor_rect.max.y + 8.0;
+    let y = anchor_rect.max.y + 5.0;
 
     let area_resp = egui::Area::new(ui.scope_id().with("settings_dropdown_popup"))
         .order(egui::Order::Foreground)
@@ -343,7 +343,7 @@ fn show_settings_popup(ui: &egui::Ui, anchor_rect: Rect, state: &mut HeaderState
 }
 
 fn draw_popup_menu_row(ui: &mut egui::Ui, label: &str, has_submenu: bool) -> egui::Response {
-    let row_size = egui::vec2(ui.available_width(), 28.0);
+    let row_size = egui::vec2(ui.available_width(), 26.0);
     let (rect, resp) = ui.allocate_exact_size(row_size, Sense::click());
     if resp.hovered() {
         ui.painter().rect_filled(
@@ -360,7 +360,7 @@ fn draw_popup_menu_row(ui: &mut egui::Ui, label: &str, has_submenu: bool) -> egu
     };
     let galley = ui.painter().layout_no_wrap(
         label.to_owned(),
-        FontId::proportional(12.5),
+        FontId::proportional(11.5),
         text_color,
     );
     let text_y = rect.center().y - galley.size().y * 0.5;
@@ -370,7 +370,7 @@ fn draw_popup_menu_row(ui: &mut egui::Ui, label: &str, has_submenu: bool) -> egu
     if has_submenu {
         let cx = rect.right() - 10.0;
         let cy = rect.center().y;
-        let chevron = Stroke::new(1.3, egui::Color32::from_rgb(175, 179, 184));
+        let chevron = Stroke::new(1.5, egui::Color32::from_rgb(205, 208, 212));
         ui.painter().line_segment(
             [Pos2::new(cx - 2.5, cy - 3.5), Pos2::new(cx + 1.5, cy)],
             chevron,
