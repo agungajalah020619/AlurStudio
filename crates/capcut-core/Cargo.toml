@@ -1,0 +1,9 @@
+[package]
+name = "capcut-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Core theme tokens, layout geometry, and UI state models for CapCut Desktop Rust"
+
+[dependencies]

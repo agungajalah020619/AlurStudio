@@ -9,3 +9,4 @@ Thumbs.db
 .ccproj-temp/
 test-results/
 playwright-report/
+target/

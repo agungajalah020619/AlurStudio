@@ -1,0 +1,15 @@
+[package]
+name = "capcut-desktop-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Native desktop UI shell for CapCut Desktop built in Rust and egui"
+
+[[bin]]
+name = "capcut-desktop"
+path = "src/main.rs"
+
+[dependencies]
+capcut-core = { path = "../capcut-core" }
+eframe = "0.38"
