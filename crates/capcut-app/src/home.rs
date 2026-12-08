@@ -6,7 +6,7 @@ use crate::app::HERO_BOLD_FONT_FAMILY;
 pub fn show_create_project_banner(ui: &mut egui::Ui) {
     let area = ui.available_rect_before_wrap();
     let left = area.min.x + 240.0;
-    let right = (area.max.x - 55.0).max(left + 320.0);
+    let right = (area.max.x - 58.0).max(left + 320.0);
     let top = area.min.y;
     let height = 148.0;
     let banner_rect = Rect::from_min_max(Pos2::new(left, top), Pos2::new(right, top + height));
@@ -25,11 +25,11 @@ pub fn show_create_project_banner(ui: &mut egui::Ui) {
     // Center lockup: dark tile with cyan `+` + Segoe UI Bold "Create project"
     let label_galley = ui.painter().layout_no_wrap(
         "Create project".to_owned(),
-        FontId::new(22.0, FontFamily::Name(HERO_BOLD_FONT_FAMILY.into())),
+        FontId::new(22.5, FontFamily::Name(HERO_BOLD_FONT_FAMILY.into())),
         Color32::from_rgb(4, 17, 21),
     );
-    let icon_box_size = 24.0;
-    let gap = 12.0;
+    let icon_box_size = 25.0;
+    let gap = 15.0;
     let total_w = icon_box_size + gap + label_galley.size().x;
     let start_x = (banner_rect.center().x - total_w * 0.5).round();
     let center_y = banner_rect.center().y.round();
