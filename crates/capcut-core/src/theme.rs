@@ -15,30 +15,32 @@ impl Rgb {
     }
 }
 
-/// CapCut Desktop dark theme color palette.
+/// CapCut Desktop dark teal-slate color palette sampled from the native desktop UI.
 pub struct Palette;
 
 impl Palette {
-    /// Main empty workspace canvas behind the home view.
-    pub const BG_WINDOW: Rgb = Rgb::new(15, 17, 21);
-    /// Top custom title bar background.
-    pub const BG_HEADER: Rgb = Rgb::new(20, 21, 26);
-    /// Subtle bottom separator line below the top bar.
-    pub const HEADER_BORDER: Rgb = Rgb::new(34, 36, 44);
-    /// Subtle outer frame stroke when the window is unmaximized.
-    pub const WINDOW_BORDER: Rgb = Rgb::new(42, 44, 54);
-    /// Primary crisp white label & logo color.
-    pub const TEXT_PRIMARY: Rgb = Rgb::new(243, 245, 248);
-    /// Default stroke/fill for top-bar utility and window icons.
-    pub const ICON_PRIMARY: Rgb = Rgb::new(210, 214, 220);
+    /// Main seamless workspace canvas behind the home view (`#00191D`).
+    pub const BG_WINDOW: Rgb = Rgb::new(0, 25, 29);
+    /// Top custom title bar background matching the window canvas (`#00191D`).
+    pub const BG_HEADER: Rgb = Rgb::new(0, 25, 29);
+    /// Subtle panel border color for internal splits when needed.
+    pub const HEADER_BORDER: Rgb = Rgb::new(18, 46, 51);
+    /// Subtle outer frame stroke when the window is unmaximized (`#37383A`).
+    pub const WINDOW_BORDER: Rgb = Rgb::new(55, 56, 58);
+    /// Muted teal-slate color for the top-left CapCut logo mark and wordmark (`#33474A`).
+    pub const BRAND_MUTED: Rgb = Rgb::new(51, 71, 74);
+    /// Primary crisp cool-white text & active icon color (`#EAFCFF`).
+    pub const TEXT_PRIMARY: Rgb = Rgb::new(234, 252, 255);
+    /// Default stroke/fill for top-right utility and window control icons.
+    pub const ICON_PRIMARY: Rgb = Rgb::new(196, 214, 218);
     /// Muted foreground color for secondary dividers or inactive states.
-    pub const ICON_MUTED: Rgb = Rgb::new(152, 160, 172);
+    pub const ICON_MUTED: Rgb = Rgb::new(130, 152, 156);
     /// Vertical separator between utility buttons and window controls.
-    pub const DIVIDER: Rgb = Rgb::new(52, 56, 68);
+    pub const DIVIDER: Rgb = Rgb::new(38, 66, 70);
     /// Hover surface for top-bar icon buttons.
-    pub const HOVER_BG: Rgb = Rgb::new(35, 38, 46);
+    pub const HOVER_BG: Rgb = Rgb::new(16, 46, 51);
     /// Active/selected surface for toggled top-bar utility buttons.
-    pub const ACTIVE_BG: Rgb = Rgb::new(44, 48, 58);
+    pub const ACTIVE_BG: Rgb = Rgb::new(24, 62, 68);
     /// Windows-style red hover background for the close button.
     pub const CLOSE_HOVER_BG: Rgb = Rgb::new(232, 17, 35);
 }
@@ -53,12 +55,16 @@ impl LayoutMetrics {
     pub const MIN_WINDOW_HEIGHT: f32 = 480.0;
 
     pub const WINDOW_CORNER_RADIUS: u8 = 10;
-    pub const HEADER_HEIGHT: f32 = 44.0;
-    pub const HEADER_HORIZONTAL_PADDING: f32 = 14.0;
-    pub const UTILITY_BUTTON_SIZE: f32 = 28.0;
+    pub const HEADER_HEIGHT: f32 = 38.0;
+    pub const HEADER_HORIZONTAL_PADDING: f32 = 16.0;
+    pub const BRAND_ICON_WIDTH: f32 = 16.0;
+    pub const BRAND_ICON_HEIGHT: f32 = 12.5;
+    pub const BRAND_ICON_GAP: f32 = 5.0;
+    pub const BRAND_FONT_SIZE: f32 = 14.5;
+    pub const UTILITY_BUTTON_SIZE: f32 = 26.0;
     pub const UTILITY_ICON_SPACING: f32 = 4.0;
-    pub const WINDOW_CONTROL_WIDTH: f32 = 42.0;
-    pub const DIVIDER_HEIGHT: f32 = 14.0;
+    pub const WINDOW_CONTROL_WIDTH: f32 = 38.0;
+    pub const DIVIDER_HEIGHT: f32 = 13.0;
     pub const RESIZE_BORDER_WIDTH: f32 = 5.0;
 }
 
@@ -67,10 +73,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn palette_maintains_dark_surface_contrast() {
-        assert!(Palette::BG_WINDOW.r < 30 && Palette::BG_WINDOW.g < 30 && Palette::BG_WINDOW.b < 30);
-        assert!(Palette::BG_HEADER.r >= Palette::BG_WINDOW.r);
-        assert!(Palette::TEXT_PRIMARY.r > 230 && Palette::TEXT_PRIMARY.g > 230);
+    fn palette_matches_capcut_dark_teal_surface() {
+        assert_eq!(Palette::BG_WINDOW, Rgb::new(0, 25, 29));
+        assert_eq!(Palette::BG_HEADER, Palette::BG_WINDOW);
+        assert_eq!(Palette::BRAND_MUTED, Rgb::new(51, 71, 74));
+        assert!(Palette::TEXT_PRIMARY.r > 230 && Palette::TEXT_PRIMARY.g > 245);
         assert_eq!(Palette::CLOSE_HOVER_BG, Rgb::new(232, 17, 35));
     }
 
@@ -80,6 +87,7 @@ mod tests {
         assert!(LayoutMetrics::DEFAULT_WINDOW_HEIGHT >= LayoutMetrics::MIN_WINDOW_HEIGHT);
         assert!(LayoutMetrics::HEADER_HEIGHT >= LayoutMetrics::UTILITY_BUTTON_SIZE);
         assert!(LayoutMetrics::HEADER_HEIGHT > LayoutMetrics::DIVIDER_HEIGHT);
+        assert!(LayoutMetrics::BRAND_ICON_WIDTH > LayoutMetrics::BRAND_ICON_HEIGHT);
         assert!(LayoutMetrics::RESIZE_BORDER_WIDTH > 0.0);
     }
 }

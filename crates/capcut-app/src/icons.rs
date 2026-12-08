@@ -1,40 +1,48 @@
 use std::f32::consts::TAU;
 
 use capcut_core::header::{HeaderUtilityAction, WindowControlAction};
-use eframe::egui::{Color32, CornerRadius, Painter, Pos2, Rect, Stroke, StrokeKind, Vec2};
+use eframe::egui::{Color32, CornerRadius, Painter, Pos2, Rect, Shape, Stroke, StrokeKind, Vec2};
 
 /// Maps normalized `(nx, ny)` coordinates in `[0.0, 1.0]` inside `rect` to screen coordinates.
 fn point_in(rect: Rect, nx: f32, ny: f32) -> Pos2 {
     Pos2::new(rect.min.x + rect.width() * nx, rect.min.y + rect.height() * ny)
 }
 
-/// Draws the white CapCut double-chevron ribbon mark used in the top-left header.
+/// Draws the official CapCut horizontal-bars + crossing-ribbons logo mark in the top-left header.
 pub fn draw_capcut_mark(painter: &Painter, rect: Rect, color: Color32) {
-    let stroke = Stroke::new(1.85, color);
+    let top_bar = Rect::from_min_max(point_in(rect, 0.00, 0.00), point_in(rect, 0.76, 0.17));
+    let bottom_bar = Rect::from_min_max(point_in(rect, 0.00, 0.83), point_in(rect, 0.76, 1.00));
+    let left_top_stub = Rect::from_min_max(point_in(rect, 0.00, 0.17), point_in(rect, 0.12, 0.30));
+    let left_bottom_stub =
+        Rect::from_min_max(point_in(rect, 0.00, 0.70), point_in(rect, 0.12, 0.83));
 
-    // Top-left frame edge -> horizontal top -> diagonal cut -> right lower hook
-    let top_ribbon = [
-        point_in(rect, 0.14, 0.42),
-        point_in(rect, 0.14, 0.22),
-        point_in(rect, 0.46, 0.22),
-        point_in(rect, 0.74, 0.78),
-        point_in(rect, 0.89, 0.62),
-    ];
-    for seg in top_ribbon.windows(2) {
-        painter.line_segment([seg[0], seg[1]], stroke);
+    for bar in [top_bar, bottom_bar, left_top_stub, left_bottom_stub] {
+        painter.rect_filled(bar, CornerRadius::ZERO, color);
     }
 
-    // Bottom-left frame edge -> horizontal bottom -> diagonal cut -> right upper hook
-    let bottom_ribbon = [
-        point_in(rect, 0.14, 0.58),
-        point_in(rect, 0.14, 0.78),
-        point_in(rect, 0.46, 0.78),
-        point_in(rect, 0.74, 0.22),
-        point_in(rect, 0.89, 0.38),
-    ];
-    for seg in bottom_ribbon.windows(2) {
-        painter.line_segment([seg[0], seg[1]], stroke);
-    }
+    // Diagonal '\' from top-left to bottom-right
+    painter.add(Shape::convex_polygon(
+        vec![
+            point_in(rect, 0.14, 0.14),
+            point_in(rect, 0.98, 0.90),
+            point_in(rect, 0.86, 0.99),
+            point_in(rect, 0.02, 0.24),
+        ],
+        color,
+        Stroke::NONE,
+    ));
+
+    // Diagonal '/' from bottom-left to top-right
+    painter.add(Shape::convex_polygon(
+        vec![
+            point_in(rect, 0.86, 0.01),
+            point_in(rect, 0.98, 0.10),
+            point_in(rect, 0.14, 0.86),
+            point_in(rect, 0.02, 0.76),
+        ],
+        color,
+        Stroke::NONE,
+    ));
 }
 
 /// Draws one of the four top-right utility glyphs inside a square button rectangle.
