@@ -35,9 +35,9 @@ fn main() {
     let ico_str = ico.to_string_lossy().replace('\\', "/");
     let mut res = winresource::WindowsResource::new();
     res.set_icon(&ico_str);
-    res.set("FileDescription", "CapCut Desktop");
-    res.set("ProductName", "CapCut Desktop");
-    res.set("OriginalFilename", "capcut-desktop.exe");
+    res.set("FileDescription", "AlurStudio");
+    res.set("ProductName", "AlurStudio");
+    res.set("OriginalFilename", "alurstudio.exe");
     if let Some(ref bin_dir) = toolkit_dir {
         res.set_toolkit_path(&bin_dir.to_string_lossy());
     }
@@ -62,8 +62,8 @@ fn embed_with_windres(ico_path: &str, toolkit: Option<&std::path::Path>) {
         return;
     };
     let out = PathBuf::from(out_dir);
-    let rc_path = out.join("capcut-icon.rc");
-    let obj_path = out.join("capcut-icon.o");
+    let rc_path = out.join("alurstudio-icon.rc");
+    let obj_path = out.join("alurstudio-icon.o");
 
     let rc_content = format!(
         concat!(
@@ -76,9 +76,9 @@ fn embed_with_windres(ico_path: &str, toolkit: Option<&std::path::Path>) {
             "  BEGIN\n",
             "    BLOCK \"040904B0\"\n",
             "    BEGIN\n",
-            "      VALUE \"FileDescription\", \"CapCut Desktop\"\n",
-            "      VALUE \"ProductName\", \"CapCut Desktop\"\n",
-            "      VALUE \"OriginalFilename\", \"capcut-desktop.exe\"\n",
+            "      VALUE \"FileDescription\", \"AlurStudio\"\n",
+            "      VALUE \"ProductName\", \"AlurStudio\"\n",
+            "      VALUE \"OriginalFilename\", \"alurstudio.exe\"\n",
             "      VALUE \"FileVersion\", \"0.2.0\"\n",
             "      VALUE \"ProductVersion\", \"0.2.0\"\n",
             "    END\n",

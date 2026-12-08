@@ -1,3 +1,4 @@
+use capcut_core::APP_NAME;
 use capcut_core::header::{HeaderState, HeaderUtilityAction, WindowControlAction};
 use capcut_core::theme::{LayoutMetrics, Palette};
 use eframe::egui::{
@@ -8,7 +9,7 @@ use eframe::egui::{
 use crate::app::{BRAND_FONT_FAMILY, rgb};
 use crate::icons;
 
-/// Renders the custom frameless CapCut top bar containing the brand mark,
+/// Renders the custom frameless AlurStudio top bar containing the brand mark,
 /// top-right utility actions, divider, and native-style window controls.
 pub fn show(
     ui: &mut egui::Ui,
@@ -29,7 +30,7 @@ pub fn show(
         .corner_radius(header_corners)
         .inner_margin(Margin::ZERO);
 
-    let panel_response = egui::Panel::top("capcut_top_header")
+    let panel_response = egui::Panel::top("alurstudio_top_header")
         .exact_size(LayoutMetrics::HEADER_HEIGHT)
         .show_separator_line(false)
         .frame(header_frame)
@@ -43,7 +44,7 @@ pub fn show(
 
             let right_controls_width = right_cluster_width();
             let brand_cluster_width =
-                110.0_f32.min((full_rect.width() - right_controls_width).max(0.0));
+                140.0_f32.min((full_rect.width() - right_controls_width).max(0.0));
 
             // 1. Draggable titlebar background across empty header space.
             let drag_rect = Rect::from_min_max(
@@ -67,7 +68,7 @@ pub fn show(
                 }
             }
 
-            // 2. Top-left CapCut brand logo + wordmark matching the native desktop UI.
+            // 2. Top-left AlurStudio brand logo + wordmark.
             let brand_rect = Rect::from_min_size(
                 full_rect.min,
                 Vec2::new(brand_cluster_width, full_rect.height()),
@@ -97,7 +98,7 @@ pub fn show(
                 let uv = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
                 ui.painter().image(texture.id(), logo_rect, uv, brand_color);
             } else {
-                icons::draw_capcut_mark(ui.painter(), logo_rect, brand_color);
+                icons::draw_fallback_brand_mark(ui.painter(), logo_rect, brand_color);
             }
 
             let label_pos = Pos2::new(
@@ -107,7 +108,7 @@ pub fn show(
             ui.painter().text(
                 label_pos,
                 Align2::LEFT_CENTER,
-                "CapCut",
+                APP_NAME,
                 FontId::new(
                     LayoutMetrics::BRAND_FONT_SIZE,
                     FontFamily::Name(BRAND_FONT_FAMILY.into()),

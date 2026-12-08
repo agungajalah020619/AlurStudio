@@ -5,12 +5,13 @@ mod header;
 mod icons;
 
 use capcut_core::theme::LayoutMetrics;
+use capcut_core::{APP_ID, APP_NAME};
 use eframe::egui;
 
 fn main() -> eframe::Result {
     let mut viewport = egui::ViewportBuilder::default()
-        .with_title("CapCut")
-        .with_app_id("com.doaibu.capcut_desktop")
+        .with_title(APP_NAME)
+        .with_app_id(APP_ID)
         .with_inner_size([
             LayoutMetrics::DEFAULT_WINDOW_WIDTH,
             LayoutMetrics::DEFAULT_WINDOW_HEIGHT,
@@ -32,8 +33,8 @@ fn main() -> eframe::Result {
     };
 
     eframe::run_native(
-        "CapCut",
+        APP_NAME,
         native_options,
-        Box::new(|cc| Ok(Box::new(app::CapCutApp::new(cc)))),
+        Box::new(|cc| Ok(Box::new(app::AlurStudioApp::new(cc)))),
     )
 }

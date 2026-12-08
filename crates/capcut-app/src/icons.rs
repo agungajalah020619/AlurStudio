@@ -8,8 +8,8 @@ fn point_in(rect: Rect, nx: f32, ny: f32) -> Pos2 {
     Pos2::new(rect.min.x + rect.width() * nx, rect.min.y + rect.height() * ny)
 }
 
-/// Draws the official CapCut horizontal-bars + crossing-ribbons logo mark in the top-left header.
-pub fn draw_capcut_mark(painter: &Painter, rect: Rect, color: Color32) {
+/// Draws a fallback geometric brand mark if the raster brand asset fails to decode.
+pub fn draw_fallback_brand_mark(painter: &Painter, rect: Rect, color: Color32) {
     let top_bar = Rect::from_min_max(point_in(rect, 0.00, 0.00), point_in(rect, 0.76, 0.17));
     let bottom_bar = Rect::from_min_max(point_in(rect, 0.00, 0.83), point_in(rect, 0.76, 1.00));
     let left_top_stub = Rect::from_min_max(point_in(rect, 0.00, 0.17), point_in(rect, 0.12, 0.30));
