@@ -168,11 +168,13 @@ fn render_right_cluster(
         let is_close = matches!(control, WindowControlAction::Close);
         if resp.hovered() {
             let bg = if is_close {
-                rgb(Palette::CLOSE_HOVER_BG)
+                egui::Color32::from_rgb(185, 29, 36)
             } else {
                 rgb(Palette::HOVER_BG)
             };
-            ui.painter().rect_filled(btn_rect, CornerRadius::ZERO, bg);
+            let hover_rect = Rect::from_center_size(btn_rect.center(), Vec2::splat(30.0));
+            ui.painter()
+                .rect_filled(hover_rect, CornerRadius::same(6), bg);
         }
 
         let icon_color = if resp.hovered() {
