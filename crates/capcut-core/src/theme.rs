@@ -31,8 +31,12 @@ impl Palette {
     pub const BRAND_MUTED: Rgb = Rgb::new(51, 71, 74);
     /// Primary crisp cool-white text & active icon color (`#EAFCFF`).
     pub const TEXT_PRIMARY: Rgb = Rgb::new(234, 252, 255);
-    /// Default stroke/fill for top-right utility and window control icons.
-    pub const ICON_PRIMARY: Rgb = Rgb::new(226, 232, 233);
+    /// Default stroke/fill for top-right utility icons (`#E4E9EA`).
+    pub const ICON_PRIMARY: Rgb = Rgb::new(228, 233, 234);
+    /// Softer tone for the window minimize control (`#9EABAE`).
+    pub const WINDOW_CONTROL_MINIMIZE: Rgb = Rgb::new(158, 171, 174);
+    /// Crisp tone for window maximize and close controls (`#CBD2D4`).
+    pub const WINDOW_CONTROL_PRIMARY: Rgb = Rgb::new(203, 210, 212);
     /// Muted foreground color for secondary dividers or inactive states.
     pub const ICON_MUTED: Rgb = Rgb::new(130, 152, 156);
     /// Vertical separator between utility buttons and window controls (`#33474A`).
@@ -64,7 +68,8 @@ impl LayoutMetrics {
     pub const UTILITY_BUTTON_SIZE: f32 = 28.0;
     pub const UTILITY_ICON_SPACING: f32 = 8.0;
     pub const WINDOW_CONTROL_WIDTH: f32 = 36.0;
-    pub const DIVIDER_HEIGHT: f32 = 10.0;
+    pub const DIVIDER_HALF_GAP: f32 = 2.5;
+    pub const DIVIDER_HEIGHT: f32 = 12.0;
     pub const RESIZE_BORDER_WIDTH: f32 = 5.0;
 }
 
