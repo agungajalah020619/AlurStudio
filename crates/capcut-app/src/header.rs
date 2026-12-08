@@ -13,6 +13,7 @@ use crate::icons;
 pub fn show(
     ui: &mut egui::Ui,
     state: &mut HeaderState,
+    brand_mark: Option<&egui::TextureHandle>,
     is_maximized: bool,
     window_corners: CornerRadius,
 ) {
@@ -80,13 +81,23 @@ pub fn show(
                 ui.send_viewport_cmd(ViewportCommand::StartDrag);
             }
 
-            let logo_size = Vec2::new(20.0, 14.0);
+            let logo_size = Vec2::splat(19.0);
             let logo_pos = Pos2::new(
                 full_rect.min.x + LayoutMetrics::HEADER_HORIZONTAL_PADDING,
                 full_rect.center().y - logo_size.y * 0.5,
             );
             let logo_rect = Rect::from_min_size(logo_pos, logo_size);
-            icons::draw_capcut_mark(ui.painter(), logo_rect, rgb(Palette::TEXT_PRIMARY));
+            if let Some(texture) = brand_mark {
+                let uv = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
+                ui.painter().image(
+                    texture.id(),
+                    logo_rect,
+                    uv,
+                    egui::Color32::WHITE,
+                );
+            } else {
+                icons::draw_capcut_mark(ui.painter(), logo_rect, rgb(Palette::TEXT_PRIMARY));
+            }
 
             let label_pos = Pos2::new(logo_rect.max.x + 8.0, full_rect.center().y);
             ui.painter().text(
