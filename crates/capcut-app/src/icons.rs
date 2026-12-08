@@ -20,7 +20,6 @@ pub fn draw_fallback_brand_mark(painter: &Painter, rect: Rect, color: Color32) {
         painter.rect_filled(bar, CornerRadius::ZERO, color);
     }
 
-    // Diagonal '\' from top-left to bottom-right
     painter.add(Shape::convex_polygon(
         vec![
             point_in(rect, 0.14, 0.14),
@@ -32,7 +31,6 @@ pub fn draw_fallback_brand_mark(painter: &Painter, rect: Rect, color: Color32) {
         Stroke::NONE,
     ));
 
-    // Diagonal '/' from bottom-left to top-right
     painter.add(Shape::convex_polygon(
         vec![
             point_in(rect, 0.86, 0.01),
@@ -45,89 +43,112 @@ pub fn draw_fallback_brand_mark(painter: &Painter, rect: Rect, color: Color32) {
     ));
 }
 
-/// Draws one of the four top-right utility glyphs inside a square button rectangle.
+/// Draws one of the four top-right utility glyphs matching CapCut's exact icon set.
 pub fn draw_utility_icon(
     painter: &Painter,
     button_rect: Rect,
     action: HeaderUtilityAction,
     color: Color32,
 ) {
-    let icon_rect = Rect::from_center_size(button_rect.center(), Vec2::splat(15.0));
+    let icon_rect = Rect::from_center_size(button_rect.center(), Vec2::new(14.0, 12.0));
     let stroke = Stroke::new(1.35, color);
 
     match action {
-        HeaderUtilityAction::Share => draw_share_icon(painter, icon_rect, stroke, color),
-        HeaderUtilityAction::UpdateHelp => draw_update_circle_icon(painter, icon_rect, stroke),
-        HeaderUtilityAction::Feedback => draw_feedback_icon(painter, icon_rect, stroke),
+        HeaderUtilityAction::Share => draw_share_icon(painter, icon_rect, stroke),
+        HeaderUtilityAction::UpdateHelp => draw_update_circle_icon(painter, icon_rect, stroke, color),
+        HeaderUtilityAction::Feedback => draw_feedback_icon(painter, icon_rect, stroke, color),
         HeaderUtilityAction::Settings => draw_settings_icon(painter, icon_rect, stroke),
     }
 }
 
-fn draw_share_icon(painter: &Painter, rect: Rect, stroke: Stroke, color: Color32) {
-    let left = point_in(rect, 0.22, 0.50);
-    let top_right = point_in(rect, 0.78, 0.22);
-    let bottom_right = point_in(rect, 0.78, 0.78);
-    let node_radius = 1.9;
+/// Three hollow stroked nodes connected by clean clipped segments.
+fn draw_share_icon(painter: &Painter, rect: Rect, stroke: Stroke) {
+    let left = point_in(rect, 0.20, 0.50);
+    let top_right = point_in(rect, 0.78, 0.20);
+    let bottom_right = point_in(rect, 0.78, 0.80);
+    let node_radius = 2.0;
 
-    painter.line_segment([left, top_right], stroke);
-    painter.line_segment([left, bottom_right], stroke);
+    for target in [top_right, bottom_right] {
+        let dir = (target - left).normalized();
+        let start = left + dir * (node_radius + 0.3);
+        let end = target - dir * (node_radius + 0.3);
+        painter.line_segment([start, end], stroke);
+    }
 
     for node in [left, top_right, bottom_right] {
-        painter.circle_filled(node, node_radius, color);
+        painter.circle_stroke(node, node_radius, stroke);
     }
 }
 
-fn draw_update_circle_icon(painter: &Painter, rect: Rect, stroke: Stroke) {
+/// Stroked circle containing a centered upward arrow.
+fn draw_update_circle_icon(painter: &Painter, rect: Rect, stroke: Stroke, color: Color32) {
     let center = rect.center();
-    let radius = rect.width() * 0.40;
+    let radius = 5.6;
     painter.circle_stroke(center, radius, stroke);
 
-    // Centered downward/guide arrow inside the circle.
-    let top = point_in(rect, 0.50, 0.30);
-    let tip = point_in(rect, 0.50, 0.68);
-    let wing_left = point_in(rect, 0.36, 0.53);
-    let wing_right = point_in(rect, 0.64, 0.53);
+    // Bold upward triangle arrowhead + short rectangular stem.
+    let tip = Pos2::new(center.x, center.y - 3.0);
+    let wing_right = Pos2::new(center.x + 2.8, center.y - 0.1);
+    let wing_left = Pos2::new(center.x - 2.8, center.y - 0.1);
+    painter.add(Shape::convex_polygon(
+        vec![tip, wing_right, wing_left],
+        color,
+        Stroke::NONE,
+    ));
 
-    painter.line_segment([top, tip], stroke);
-    painter.line_segment([wing_left, tip], stroke);
-    painter.line_segment([wing_right, tip], stroke);
+    let stem = Rect::from_min_max(
+        Pos2::new(center.x - 0.9, center.y - 0.3),
+        Pos2::new(center.x + 0.9, center.y + 3.0),
+    );
+    painter.rect_filled(stem, CornerRadius::ZERO, color);
 }
 
-fn draw_feedback_icon(painter: &Painter, rect: Rect, stroke: Stroke) {
-    let bubble = Rect::from_min_max(point_in(rect, 0.14, 0.16), point_in(rect, 0.86, 0.72));
-    painter.rect_stroke(bubble, CornerRadius::same(3), stroke, StrokeKind::Middle);
+/// Speech bubble with centered bottom triangle tail and exclamation mark (`!`) inside.
+fn draw_feedback_icon(painter: &Painter, rect: Rect, stroke: Stroke, color: Color32) {
+    let left = rect.min.x + 1.0;
+    let right = rect.max.x - 1.0;
+    let top = rect.min.y + 1.0;
+    let bottom = rect.max.y - 2.2;
+    let cx = rect.center().x;
 
-    // Speech tail at bottom-left + two crisp text lines inside.
-    let tail_start = point_in(rect, 0.32, 0.72);
-    let tail_tip = point_in(rect, 0.24, 0.86);
-    let tail_end = point_in(rect, 0.44, 0.72);
-    painter.line_segment([tail_start, tail_tip], stroke);
-    painter.line_segment([tail_tip, tail_end], stroke);
+    let outline = [
+        Pos2::new(left, top),
+        Pos2::new(right, top),
+        Pos2::new(right, bottom),
+        Pos2::new(cx + 1.8, bottom),
+        Pos2::new(cx, rect.max.y - 0.2),
+        Pos2::new(cx - 1.8, bottom),
+        Pos2::new(left, bottom),
+        Pos2::new(left, top),
+    ];
+    for seg in outline.windows(2) {
+        painter.line_segment([seg[0], seg[1]], stroke);
+    }
 
-    painter.line_segment(
-        [point_in(rect, 0.32, 0.38), point_in(rect, 0.68, 0.38)],
-        stroke,
-    );
-    painter.line_segment(
-        [point_in(rect, 0.32, 0.54), point_in(rect, 0.56, 0.54)],
-        stroke,
-    );
+    // Centered exclamation mark inside the bubble.
+    let bar_top = Pos2::new(cx, top + 2.1);
+    let bar_bottom = Pos2::new(cx, bottom - 3.6);
+    painter.line_segment([bar_top, bar_bottom], Stroke::new(1.5, color));
+    painter.circle_filled(Pos2::new(cx, bottom - 1.9), 0.85, color);
 }
 
+/// Pointy-top hexagon nut with centered circular hole.
 fn draw_settings_icon(painter: &Painter, rect: Rect, stroke: Stroke) {
     let center = rect.center();
-    let inner_r = rect.width() * 0.15;
-    let outer_r = rect.width() * 0.29;
-    let tooth_outer = rect.width() * 0.43;
+    let radius = 5.6;
 
-    painter.circle_stroke(center, inner_r, stroke);
-    painter.circle_stroke(center, outer_r, stroke);
-
-    for idx in 0..8 {
-        let angle = (idx as f32) * (TAU / 8.0);
-        let dir = Vec2::new(angle.cos(), angle.sin());
-        painter.line_segment([center + dir * outer_r, center + dir * tooth_outer], stroke);
+    let mut vertices = [Pos2::ZERO; 6];
+    for (idx, slot) in vertices.iter_mut().enumerate() {
+        let angle = (idx as f32) * (TAU / 6.0) - std::f32::consts::FRAC_PI_2;
+        *slot = center + Vec2::new(angle.cos(), angle.sin()) * radius;
     }
+
+    for idx in 0..6 {
+        let next = (idx + 1) % 6;
+        painter.line_segment([vertices[idx], vertices[next]], stroke);
+    }
+
+    painter.circle_stroke(center, 1.9, stroke);
 }
 
 /// Draws Windows-style vector minimize, maximize/restore, or close glyphs.
@@ -145,8 +166,8 @@ pub fn draw_window_control(
         WindowControlAction::Minimize => {
             painter.line_segment(
                 [
-                    Pos2::new(center.x - 5.0, center.y),
-                    Pos2::new(center.x + 5.0, center.y),
+                    Pos2::new(center.x - 4.5, center.y),
+                    Pos2::new(center.x + 4.5, center.y),
                 ],
                 stroke,
             );

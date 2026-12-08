@@ -127,9 +127,9 @@ fn right_cluster_width() -> f32 {
     let utilities = HeaderUtilityAction::ALL.len() as f32;
     let utility_width = utilities * LayoutMetrics::UTILITY_BUTTON_SIZE
         + (utilities - 1.0) * LayoutMetrics::UTILITY_ICON_SPACING;
-    let divider_section = 18.0;
+    let divider_section = 16.0;
     let window_controls = 3.0 * LayoutMetrics::WINDOW_CONTROL_WIDTH;
-    utility_width + divider_section + window_controls + 4.0
+    utility_width + divider_section + window_controls + 8.0
 }
 
 fn render_right_cluster(
@@ -138,7 +138,7 @@ fn render_right_cluster(
     state: &mut HeaderState,
     is_maximized: bool,
 ) {
-    let mut cursor_x = header_rect.max.x;
+    let mut cursor_x = header_rect.max.x - 4.0;
     let center_y = header_rect.center().y;
     let header_h = header_rect.height();
 
@@ -199,8 +199,8 @@ fn render_right_cluster(
         resp.on_hover_text(control.tooltip(is_maximized));
     }
 
-    // Vertical divider separating utility buttons from window controls.
-    cursor_x -= 9.0;
+    // Vertical divider separating utility buttons from window controls (matching CapCut's 36pt pitch).
+    cursor_x -= 4.0;
     let half_div = LayoutMetrics::DIVIDER_HEIGHT * 0.5;
     ui.painter().line_segment(
         [
@@ -209,7 +209,7 @@ fn render_right_cluster(
         ],
         Stroke::new(1.0, rgb(Palette::DIVIDER)),
     );
-    cursor_x -= 9.0;
+    cursor_x -= 8.0;
 
     // 4 utility buttons rendered right-to-left so visual left-to-right matches HeaderUtilityAction::ALL.
     for action in HeaderUtilityAction::ALL.iter().copied().rev() {
