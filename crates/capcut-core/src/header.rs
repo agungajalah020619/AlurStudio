@@ -31,7 +31,7 @@ impl HeaderUtilityAction {
     /// Human-readable Indonesian tooltip label shown on hover.
     pub const fn label(self) -> &'static str {
         match self {
-            Self::Share => "Bagikan",
+            Self::Share => "Share history",
             Self::UpdateHelp => "Bantuan & Pembaruan",
             Self::Feedback => "Notifications",
             Self::Settings => "Pengaturan",
