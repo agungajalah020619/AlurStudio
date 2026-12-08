@@ -262,7 +262,7 @@ fn render_right_cluster(
 
 /// Renders the CapCut-style Settings dropdown menu anchored below the Settings button.
 fn show_settings_popup(ui: &egui::Ui, anchor_rect: Rect, state: &mut HeaderState) {
-    let menu_width = 194.0;
+    let menu_width = 190.0;
     let screen_max_x = ui.ctx().content_rect().max.x;
     let x = (anchor_rect.left() - 22.0).clamp(8.0, (screen_max_x - menu_width - 10.0).max(8.0));
     let y = anchor_rect.max.y + 5.0;
@@ -275,7 +275,7 @@ fn show_settings_popup(ui: &egui::Ui, anchor_rect: Rect, state: &mut HeaderState
                 .fill(egui::Color32::from_rgb(35, 37, 39))
                 .stroke(Stroke::new(1.0, egui::Color32::from_rgb(50, 52, 54)))
                 .corner_radius(CornerRadius::same(8))
-                .inner_margin(egui::Margin::symmetric(6, 6))
+                .inner_margin(egui::Margin::symmetric(6, 5))
                 .shadow(egui::Shadow {
                     offset: [0, 6],
                     blur: 16,
@@ -284,8 +284,8 @@ fn show_settings_popup(ui: &egui::Ui, anchor_rect: Rect, state: &mut HeaderState
                 });
 
             frame.show(ui, |ui| {
-                ui.set_width(menu_width - 12.0);
-                ui.spacing_mut().item_spacing.y = 2.0;
+                ui.set_width(menu_width - 14.0);
+                ui.spacing_mut().item_spacing.y = 1.0;
 
                 let group1 = [
                     ("Settings", false),
@@ -343,7 +343,7 @@ fn show_settings_popup(ui: &egui::Ui, anchor_rect: Rect, state: &mut HeaderState
 }
 
 fn draw_popup_menu_row(ui: &mut egui::Ui, label: &str, has_submenu: bool) -> egui::Response {
-    let row_size = egui::vec2(ui.available_width(), 26.0);
+    let row_size = egui::vec2(ui.available_width(), 25.0);
     let (rect, resp) = ui.allocate_exact_size(row_size, Sense::click());
     if resp.hovered() {
         ui.painter().rect_filled(
