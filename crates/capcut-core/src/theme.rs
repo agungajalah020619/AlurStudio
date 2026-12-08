@@ -53,8 +53,8 @@ impl Palette {
 pub struct LayoutMetrics;
 
 impl LayoutMetrics {
-    pub const DEFAULT_WINDOW_WIDTH: f32 = 1440.0;
-    pub const DEFAULT_WINDOW_HEIGHT: f32 = 877.0;
+    pub const DEFAULT_WINDOW_WIDTH: f32 = 1170.0;
+    pub const DEFAULT_WINDOW_HEIGHT: f32 = 655.0;
     pub const MIN_WINDOW_WIDTH: f32 = 720.0;
     pub const MIN_WINDOW_HEIGHT: f32 = 480.0;
 
@@ -78,10 +78,10 @@ impl LayoutMetrics {
     pub fn window_size_for_work_area(work_w: f32, work_h: f32) -> (f32, f32) {
         let max_w = (work_w - 32.0).max(Self::MIN_WINDOW_WIDTH);
         let max_h = (work_h - 32.0).max(Self::MIN_WINDOW_HEIGHT);
-        let width = (work_w * 0.75)
+        let width = (work_w * 0.609_375)
             .round()
             .clamp(Self::MIN_WINDOW_WIDTH, max_w);
-        let height = (work_h * 0.85)
+        let height = (work_h * 0.635)
             .round()
             .clamp(Self::MIN_WINDOW_HEIGHT, max_h);
         (width, height)
@@ -111,7 +111,7 @@ mod tests {
         assert!(LayoutMetrics::RESIZE_BORDER_WIDTH > 0.0);
         assert_eq!(
             LayoutMetrics::window_size_for_work_area(1920.0, 1032.0),
-            (1440.0, 877.0)
+            (1170.0, 655.0)
         );
     }
 }
