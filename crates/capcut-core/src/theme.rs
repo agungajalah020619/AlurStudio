@@ -32,11 +32,11 @@ impl Palette {
     /// Primary crisp cool-white text & active icon color (`#EAFCFF`).
     pub const TEXT_PRIMARY: Rgb = Rgb::new(234, 252, 255);
     /// Default stroke/fill for top-right utility and window control icons.
-    pub const ICON_PRIMARY: Rgb = Rgb::new(196, 214, 218);
+    pub const ICON_PRIMARY: Rgb = Rgb::new(226, 232, 233);
     /// Muted foreground color for secondary dividers or inactive states.
     pub const ICON_MUTED: Rgb = Rgb::new(130, 152, 156);
-    /// Vertical separator between utility buttons and window controls.
-    pub const DIVIDER: Rgb = Rgb::new(38, 66, 70);
+    /// Vertical separator between utility buttons and window controls (`#33474A`).
+    pub const DIVIDER: Rgb = Rgb::new(51, 71, 74);
     /// Hover surface for top-bar icon buttons.
     pub const HOVER_BG: Rgb = Rgb::new(16, 46, 51);
     /// Active/selected surface for toggled top-bar utility buttons.
@@ -61,10 +61,10 @@ impl LayoutMetrics {
     pub const BRAND_ICON_HEIGHT: f32 = 14.0;
     pub const BRAND_ICON_GAP: f32 = 6.0;
     pub const BRAND_FONT_SIZE: f32 = 14.5;
-    pub const UTILITY_BUTTON_SIZE: f32 = 26.0;
-    pub const UTILITY_ICON_SPACING: f32 = 4.0;
-    pub const WINDOW_CONTROL_WIDTH: f32 = 38.0;
-    pub const DIVIDER_HEIGHT: f32 = 13.0;
+    pub const UTILITY_BUTTON_SIZE: f32 = 28.0;
+    pub const UTILITY_ICON_SPACING: f32 = 8.0;
+    pub const WINDOW_CONTROL_WIDTH: f32 = 36.0;
+    pub const DIVIDER_HEIGHT: f32 = 10.0;
     pub const RESIZE_BORDER_WIDTH: f32 = 5.0;
 }
 
