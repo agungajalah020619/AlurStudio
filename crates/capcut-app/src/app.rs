@@ -37,6 +37,9 @@ impl AlurStudioApp {
 
         let brand_mark = load_brand_mark(&cc.egui_ctx);
 
+        #[cfg(target_os = "windows")]
+        configure_windows_surface(capcut_core::APP_NAME);
+
         Self {
             header_state: HeaderState::default(),
             brand_mark,
@@ -100,9 +103,83 @@ fn configure_fonts(ctx: &egui::Context) {
     ctx.set_fonts(fonts);
 }
 
+#[cfg(target_os = "windows")]
+fn configure_windows_surface(app_title: &str) {
+    use std::ffi::OsStr;
+    use std::os::windows::ffi::OsStrExt;
+
+    #[link(name = "gdi32")]
+    unsafe extern "system" {
+        fn CreateSolidBrush(color: u32) -> isize;
+    }
+
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn GetActiveWindow() -> isize;
+        fn FindWindowW(class_name: *const u16, window_name: *const u16) -> isize;
+        fn SetClassLongPtrW(hwnd: isize, index: i32, new_long: isize) -> isize;
+    }
+
+    #[link(name = "dwmapi")]
+    unsafe extern "system" {
+        fn DwmSetWindowAttribute(
+            hwnd: isize,
+            attribute: u32,
+            pv_attribute: *const u32,
+            cb_attribute: u32,
+        ) -> i32;
+    }
+
+    let wide: Vec<u16> = OsStr::new(app_title)
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    // SAFETY: `wide` is NUL-terminated UTF-16; Win32 handles stay valid on this UI thread.
+    let hwnd = unsafe {
+        let active = GetActiveWindow();
+        if active != 0 {
+            active
+        } else {
+            FindWindowW(std::ptr::null(), wide.as_ptr())
+        }
+    };
+    if hwnd == 0 {
+        return;
+    }
+
+    const GCLP_HBRBACKGROUND: i32 = -10;
+    const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
+    const DWMWA_BORDER_COLOR: u32 = 34;
+    const DWMWCP_ROUND: u32 = 2;
+    // Win32 COLORREF is 0x00BBGGRR: #00191D => R=0x00, G=0x19, B=0x1D.
+    const BG_COLORREF: u32 = 0x001D_1900;
+    // #37383A => R=0x37, G=0x38, B=0x3A.
+    const BORDER_COLORREF: u32 = 0x003A_3837;
+
+    // SAFETY: `hwnd` is a valid top-level window handle; GDI/DWM handles are valid for process lifetime.
+    unsafe {
+        let brush = CreateSolidBrush(BG_COLORREF);
+        if brush != 0 {
+            let _ = SetClassLongPtrW(hwnd, GCLP_HBRBACKGROUND, brush);
+        }
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_WINDOW_CORNER_PREFERENCE,
+            &DWMWCP_ROUND,
+            std::mem::size_of::<u32>() as u32,
+        );
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_BORDER_COLOR,
+            &BORDER_COLORREF,
+            std::mem::size_of::<u32>() as u32,
+        );
+    }
+}
+
 impl eframe::App for AlurStudioApp {
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
-        egui::Rgba::TRANSPARENT.to_array()
+        egui::Rgba::from(rgb(Palette::BG_WINDOW)).to_array()
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
