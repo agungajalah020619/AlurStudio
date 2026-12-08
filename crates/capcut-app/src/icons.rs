@@ -58,18 +58,18 @@ pub fn draw_utility_icon(
     }
 }
 
-/// Three small hollow rings connected by open segments matching reference proportions.
+/// Three small hollow rings connected by open segments matching CapCut bold proportions.
 fn draw_share_icon(painter: &Painter, center: Pos2, color: Color32) {
-    let stroke = Stroke::new(1.25, color);
-    let left = center + Vec2::new(-3.7, 0.0);
-    let top_right = center + Vec2::new(3.2, -3.5);
-    let bottom_right = center + Vec2::new(3.2, 3.5);
-    let node_radius = 1.5;
+    let stroke = Stroke::new(1.45, color);
+    let left = center + Vec2::new(-3.6, 0.0);
+    let top_right = center + Vec2::new(3.4, -3.6);
+    let bottom_right = center + Vec2::new(3.4, 3.6);
+    let node_radius = 1.45;
 
     for target in [top_right, bottom_right] {
         let dir = (target - left).normalized();
-        let start = left + dir * (node_radius + 0.35);
-        let end = target - dir * (node_radius + 0.35);
+        let start = left + dir * (node_radius + 0.2);
+        let end = target - dir * (node_radius + 0.2);
         painter.line_segment([start, end], stroke);
     }
 
