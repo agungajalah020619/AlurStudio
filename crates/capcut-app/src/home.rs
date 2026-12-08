@@ -40,8 +40,8 @@ pub fn show_create_project_banner(ui: &mut egui::Ui) {
     job.wrap.max_width = f32::INFINITY;
     let label_galley = ui.painter().layout_job(job);
 
-    let icon_box_size = 27.0;
-    let gap = 16.5;
+    let icon_box_size = 28.0;
+    let gap = 15.5;
     let total_w = icon_box_size + gap + label_galley.size().x;
     let start_x = (banner_rect.center().x - total_w * 0.5).round();
     let center_y = banner_rect.center().y.round();
@@ -56,9 +56,9 @@ pub fn show_create_project_banner(ui: &mut egui::Ui) {
     let c = box_rect.center();
     let plus_stroke = Stroke::new(2.4, Color32::from_rgb(108, 214, 232));
     ui.painter()
-        .line_segment([Pos2::new(c.x - 5.6, c.y), Pos2::new(c.x + 5.6, c.y)], plus_stroke);
+        .line_segment([Pos2::new(c.x - 6.0, c.y), Pos2::new(c.x + 6.0, c.y)], plus_stroke);
     ui.painter()
-        .line_segment([Pos2::new(c.x, c.y - 5.6), Pos2::new(c.x, c.y + 5.6)], plus_stroke);
+        .line_segment([Pos2::new(c.x, c.y - 6.0), Pos2::new(c.x, c.y + 6.0)], plus_stroke);
 
     let text_pos = Pos2::new(
         (box_rect.max.x + gap).round(),
