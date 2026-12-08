@@ -53,8 +53,8 @@ impl Palette {
 pub struct LayoutMetrics;
 
 impl LayoutMetrics {
-    pub const DEFAULT_WINDOW_WIDTH: f32 = 1280.0;
-    pub const DEFAULT_WINDOW_HEIGHT: f32 = 760.0;
+    pub const DEFAULT_WINDOW_WIDTH: f32 = 1440.0;
+    pub const DEFAULT_WINDOW_HEIGHT: f32 = 877.0;
     pub const MIN_WINDOW_WIDTH: f32 = 720.0;
     pub const MIN_WINDOW_HEIGHT: f32 = 480.0;
 
@@ -72,6 +72,20 @@ impl LayoutMetrics {
     pub const DIVIDER_HALF_GAP: f32 = 2.5;
     pub const DIVIDER_HEIGHT: f32 = 12.0;
     pub const RESIZE_BORDER_WIDTH: f32 = 5.0;
+
+    /// Computes initial window `(width, height)` in logical points scaled to the monitor work area.
+    #[must_use]
+    pub fn window_size_for_work_area(work_w: f32, work_h: f32) -> (f32, f32) {
+        let max_w = (work_w - 32.0).max(Self::MIN_WINDOW_WIDTH);
+        let max_h = (work_h - 32.0).max(Self::MIN_WINDOW_HEIGHT);
+        let width = (work_w * 0.75)
+            .round()
+            .clamp(Self::MIN_WINDOW_WIDTH, max_w);
+        let height = (work_h * 0.85)
+            .round()
+            .clamp(Self::MIN_WINDOW_HEIGHT, max_h);
+        (width, height)
+    }
 }
 
 #[cfg(test)]
@@ -95,5 +109,9 @@ mod tests {
         assert!(LayoutMetrics::HEADER_HEIGHT > LayoutMetrics::DIVIDER_HEIGHT);
         assert!(LayoutMetrics::BRAND_ICON_WIDTH > LayoutMetrics::BRAND_ICON_HEIGHT);
         assert!(LayoutMetrics::RESIZE_BORDER_WIDTH > 0.0);
+        assert_eq!(
+            LayoutMetrics::window_size_for_work_area(1920.0, 1032.0),
+            (1440.0, 877.0)
+        );
     }
 }
