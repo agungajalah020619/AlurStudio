@@ -6,7 +6,7 @@ use crate::app::BRAND_FONT_FAMILY;
 pub fn show_create_project_banner(ui: &mut egui::Ui) {
     let area = ui.available_rect_before_wrap();
     let left = area.min.x + 240.0;
-    let right = (area.max.x - 28.0).max(left + 320.0);
+    let right = (area.max.x - 55.0).max(left + 320.0);
     let top = area.min.y;
     let height = 148.0;
     let banner_rect = Rect::from_min_max(Pos2::new(left, top), Pos2::new(right, top + height));
@@ -20,7 +20,7 @@ pub fn show_create_project_banner(ui: &mut egui::Ui) {
         ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
     }
 
-    paint_rounded_cyan_banner(ui.painter(), banner_rect, 10.0, resp.hovered());
+    paint_rounded_cyan_banner(ui.painter(), banner_rect, 8.0, resp.hovered());
 
     // Center lockup: dark tile with cyan `+` + bold "Create project"
     let label_galley = ui.painter().layout_no_wrap(
@@ -82,53 +82,40 @@ fn paint_rounded_cyan_banner(painter: &egui::Painter, rect: Rect, radius: f32, h
         )
     };
 
-    // Subdivided inner grid clipped smoothly to rounded rectangle perimeter points
+    // Subdivide the inner rectangle [min + r .. max - r] plus clean outer edge bands & corner fans
     let mut mesh = egui::Mesh::default();
-    for iy in 0..=rows {
-        let v = iy as f32 / rows as f32;
-        let y = rect.min.y + rect.height() * v;
-        for ix in 0..=cols {
-            let u = ix as f32 / cols as f32;
-            let mut x = rect.min.x + rect.width() * u;
-            let mut cy = y;
-            // Clamp outermost grid corners inside the rounded-rectangle corner arcs
-            if x < rect.min.x + r && cy < rect.min.y + r {
-                let d = Vec2::new(x - (rect.min.x + r), cy - (rect.min.y + r));
-                if d.length() > r {
-                    let c = Pos2::new(rect.min.x + r, rect.min.y + r) + d.normalized() * r;
-                    x = c.x;
-                    cy = c.y;
-                }
-            } else if x > rect.max.x - r && cy < rect.min.y + r {
-                let d = Vec2::new(x - (rect.max.x - r), cy - (rect.min.y + r));
-                if d.length() > r {
-                    let c = Pos2::new(rect.max.x - r, rect.min.y + r) + d.normalized() * r;
-                    x = c.x;
-                    cy = c.y;
-                }
-            } else if x < rect.min.x + r && cy > rect.max.y - r {
-                let d = Vec2::new(x - (rect.min.x + r), cy - (rect.max.y - r));
-                if d.length() > r {
-                    let c = Pos2::new(rect.min.x + r, rect.max.y - r) + d.normalized() * r;
-                    x = c.x;
-                    cy = c.y;
-                }
-            } else if x > rect.max.x - r && cy > rect.max.y - r {
-                let d = Vec2::new(x - (rect.max.x - r), cy - (rect.max.y - r));
-                if d.length() > r {
-                    let c = Pos2::new(rect.max.x - r, rect.max.y - r) + d.normalized() * r;
-                    x = c.x;
-                    cy = c.y;
-                }
-            }
-            let pos = Pos2::new(x, cy);
+    let inner_min_x = rect.min.x + r;
+    let inner_max_x = (rect.max.x - r).max(inner_min_x + 1.0);
+    let inner_min_y = rect.min.y + r;
+    let inner_max_y = (rect.max.y - r).max(inner_min_y + 1.0);
+
+    let x_stops: Vec<f32> = std::iter::once(rect.min.x)
+        .chain((0..=cols).map(|i| inner_min_x + (inner_max_x - inner_min_x) * (i as f32 / cols as f32)))
+        .chain(std::iter::once(rect.max.x))
+        .collect();
+    let y_stops: Vec<f32> = std::iter::once(rect.min.y)
+        .chain((0..=rows).map(|i| inner_min_y + (inner_max_y - inner_min_y) * (i as f32 / rows as f32)))
+        .chain(std::iter::once(rect.max.y))
+        .collect();
+
+    let total_cols = x_stops.len();
+    let total_rows = y_stops.len();
+    for &y in &y_stops {
+        for &x in &x_stops {
+            let pos = Pos2::new(x, y);
             mesh.colored_vertex(pos, sample_color(pos));
         }
     }
 
-    let stride = (cols + 1) as u32;
-    for iy in 0..rows as u32 {
-        for ix in 0..cols as u32 {
+    let stride = total_cols as u32;
+    for iy in 0..(total_rows - 1) as u32 {
+        for ix in 0..(total_cols - 1) as u32 {
+            // Skip the 4 corner cells so we replace them with smooth circular fans
+            let is_corner_cell = (ix == 0 || ix == (total_cols - 2) as u32)
+                && (iy == 0 || iy == (total_rows - 2) as u32);
+            if is_corner_cell {
+                continue;
+            }
             let a = iy * stride + ix;
             let b = a + 1;
             let c = a + stride;
@@ -137,5 +124,30 @@ fn paint_rounded_cyan_banner(painter: &egui::Painter, rect: Rect, radius: f32, h
             mesh.add_triangle(a, d, c);
         }
     }
+
+    // Add crisp circular triangle fans for all 4 rounded corners
+    let corner_defs = [
+        (Pos2::new(inner_max_x, inner_min_y), -std::f32::consts::FRAC_PI_2, 0.0),
+        (Pos2::new(inner_max_x, inner_max_y), 0.0, std::f32::consts::FRAC_PI_2),
+        (Pos2::new(inner_min_x, inner_max_y), std::f32::consts::FRAC_PI_2, std::f32::consts::PI),
+        (Pos2::new(inner_min_x, inner_min_y), std::f32::consts::PI, std::f32::consts::PI * 1.5),
+    ];
+    let steps = 12usize;
+    for (pivot, a0, a1) in corner_defs {
+        let p_idx = mesh.vertices.len() as u32;
+        mesh.colored_vertex(pivot, sample_color(pivot));
+        for s in 0..steps {
+            let t0 = a0 + (a1 - a0) * (s as f32 / steps as f32);
+            let t1 = a0 + (a1 - a0) * ((s + 1) as f32 / steps as f32);
+            let pt0 = Pos2::new(pivot.x + r * t0.cos(), pivot.y + r * t0.sin());
+            let pt1 = Pos2::new(pivot.x + r * t1.cos(), pivot.y + r * t1.sin());
+            let i0 = mesh.vertices.len() as u32;
+            mesh.colored_vertex(pt0, sample_color(pt0));
+            let i1 = mesh.vertices.len() as u32;
+            mesh.colored_vertex(pt1, sample_color(pt1));
+            mesh.add_triangle(p_idx, i0, i1);
+        }
+    }
+
     painter.add(egui::Shape::mesh(mesh));
 }
