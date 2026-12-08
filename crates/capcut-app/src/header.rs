@@ -127,9 +127,9 @@ fn right_cluster_width() -> f32 {
     let utilities = HeaderUtilityAction::ALL.len() as f32;
     let utility_width = utilities * LayoutMetrics::UTILITY_BUTTON_SIZE
         + (utilities - 1.0) * LayoutMetrics::UTILITY_ICON_SPACING;
-    let divider_section = LayoutMetrics::DIVIDER_HALF_GAP * 2.0 + 1.0;
+    let divider_section = LayoutMetrics::DIVIDER_HALF_GAP * 2.0 + 5.0;
     let window_controls = 3.0 * LayoutMetrics::WINDOW_CONTROL_WIDTH;
-    utility_width + divider_section + window_controls + 8.0
+    utility_width + divider_section + window_controls + LayoutMetrics::RIGHT_CLUSTER_PADDING + 4.0
 }
 
 fn render_right_cluster(
@@ -138,7 +138,7 @@ fn render_right_cluster(
     state: &mut HeaderState,
     is_maximized: bool,
 ) {
-    let mut cursor_x = header_rect.max.x - 5.0;
+    let mut cursor_x = header_rect.max.x - LayoutMetrics::RIGHT_CLUSTER_PADDING;
     let center_y = header_rect.center().y;
     let header_h = header_rect.height();
 
