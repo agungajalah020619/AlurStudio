@@ -1,6 +1,6 @@
 use eframe::egui::{self, Color32, CornerRadius, CursorIcon, FontFamily, FontId, Pos2, Rect, Sense, Stroke, Vec2};
 
-use crate::app::BRAND_FONT_FAMILY;
+use crate::app::HERO_BOLD_FONT_FAMILY;
 
 /// Renders CapCut's hero `+ Create project` banner in the main workspace area.
 pub fn show_create_project_banner(ui: &mut egui::Ui) {
@@ -22,13 +22,13 @@ pub fn show_create_project_banner(ui: &mut egui::Ui) {
 
     paint_rounded_cyan_banner(ui.painter(), banner_rect, 8.0, resp.hovered());
 
-    // Center lockup: dark tile with cyan `+` + bold "Create project"
+    // Center lockup: dark tile with cyan `+` + Segoe UI Bold "Create project"
     let label_galley = ui.painter().layout_no_wrap(
         "Create project".to_owned(),
-        FontId::new(22.5, FontFamily::Name(BRAND_FONT_FAMILY.into())),
-        Color32::from_rgb(6, 17, 20),
+        FontId::new(22.0, FontFamily::Name(HERO_BOLD_FONT_FAMILY.into())),
+        Color32::from_rgb(4, 17, 21),
     );
-    let icon_box_size = 26.0;
+    let icon_box_size = 24.0;
     let gap = 12.0;
     let total_w = icon_box_size + gap + label_galley.size().x;
     let start_x = (banner_rect.center().x - total_w * 0.5).round();
@@ -39,21 +39,21 @@ pub fn show_create_project_banner(ui: &mut egui::Ui) {
         Vec2::splat(icon_box_size),
     );
     ui.painter()
-        .rect_filled(box_rect, CornerRadius::same(6), Color32::from_rgb(10, 32, 38));
+        .rect_filled(box_rect, CornerRadius::same(4), Color32::from_rgb(10, 29, 34));
 
     let c = box_rect.center();
-    let plus_stroke = Stroke::new(2.1, Color32::from_rgb(78, 212, 236));
+    let plus_stroke = Stroke::new(2.0, Color32::from_rgb(88, 216, 238));
     ui.painter()
-        .line_segment([Pos2::new(c.x - 5.2, c.y), Pos2::new(c.x + 5.2, c.y)], plus_stroke);
+        .line_segment([Pos2::new(c.x - 4.8, c.y), Pos2::new(c.x + 4.8, c.y)], plus_stroke);
     ui.painter()
-        .line_segment([Pos2::new(c.x, c.y - 5.2), Pos2::new(c.x, c.y + 5.2)], plus_stroke);
+        .line_segment([Pos2::new(c.x, c.y - 4.8), Pos2::new(c.x, c.y + 4.8)], plus_stroke);
 
     let text_pos = Pos2::new(
         (box_rect.max.x + gap).round(),
         (center_y - label_galley.size().y * 0.5 - 0.5).round(),
     );
     ui.painter()
-        .galley(text_pos, label_galley, Color32::from_rgb(6, 17, 20));
+        .galley(text_pos, label_galley, Color32::from_rgb(4, 17, 21));
 }
 
 fn paint_rounded_cyan_banner(painter: &egui::Painter, rect: Rect, radius: f32, hovered: bool) {
