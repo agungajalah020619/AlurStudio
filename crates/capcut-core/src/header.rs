@@ -33,7 +33,7 @@ impl HeaderUtilityAction {
         match self {
             Self::Share => "Bagikan",
             Self::UpdateHelp => "Bantuan & Pembaruan",
-            Self::Feedback => "Masukan & Notifikasi",
+            Self::Feedback => "Notifications",
             Self::Settings => "Pengaturan",
         }
     }
