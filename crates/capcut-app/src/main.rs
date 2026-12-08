@@ -94,7 +94,7 @@ fn main() -> eframe::Result {
         .with_inner_size([win_w, win_h])
         .with_min_inner_size([win_w, win_h])
         .with_decorations(false)
-        .with_transparent(true);
+        .with_transparent(false);
 
     if let Some(pos) = win_pos {
         viewport = viewport.with_position(pos);
