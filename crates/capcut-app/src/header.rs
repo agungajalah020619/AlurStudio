@@ -13,6 +13,7 @@ use crate::icons;
 pub fn show(
     ui: &mut egui::Ui,
     state: &mut HeaderState,
+    brand_mark: Option<&egui::TextureHandle>,
     is_maximized: bool,
     window_corners: CornerRadius,
 ) {
@@ -92,7 +93,12 @@ pub fn show(
             );
             let logo_rect = Rect::from_min_size(logo_pos, logo_size);
             let brand_color = rgb(Palette::BRAND_MUTED);
-            icons::draw_capcut_mark(ui.painter(), logo_rect, brand_color);
+            if let Some(texture) = brand_mark {
+                let uv = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
+                ui.painter().image(texture.id(), logo_rect, uv, brand_color);
+            } else {
+                icons::draw_capcut_mark(ui.painter(), logo_rect, brand_color);
+            }
 
             let label_pos = Pos2::new(
                 logo_rect.max.x + LayoutMetrics::BRAND_ICON_GAP,
