@@ -31,7 +31,7 @@ pub fn show_create_project_banner(ui: &mut egui::Ui) {
     let icon_box_size = 27.0;
     let gap = 14.0;
     let total_w = icon_box_size + gap + label_galley.size().x;
-    let start_x = (banner_rect.center().x - total_w * 0.5).round();
+    let start_x = (banner_rect.center().x - total_w * 0.5 - 7.0).round();
     let center_y = banner_rect.center().y.round();
 
     let box_rect = Rect::from_min_size(
