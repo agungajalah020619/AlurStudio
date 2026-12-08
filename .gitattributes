@@ -1,0 +1,7 @@
+# Normalize line endings across Windows/Linux and configure GitHub Linguist
+* text=auto eol=lf
+*.rs text eol=lf linguist-detectable=true
+*.toml text eol=lf
+*.md text eol=lf
+*.png binary
+Cargo.lock text eol=lf linguist-generated=true
