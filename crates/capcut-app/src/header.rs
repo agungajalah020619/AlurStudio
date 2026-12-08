@@ -469,66 +469,45 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                 ui.add_space((rem_h * 0.36).max(20.0));
                 ui.vertical_centered(|ui| {
                     let (box_rect, _) =
-                        ui.allocate_exact_size(egui::vec2(58.0, 58.0), Sense::hover());
+                        ui.allocate_exact_size(egui::vec2(60.0, 60.0), Sense::hover());
                     ui.painter().rect_filled(
                         box_rect,
                         CornerRadius::same(8),
-                        egui::Color32::from_rgb(44, 46, 49),
+                        egui::Color32::from_rgb(52, 54, 59),
                     );
-                    let dash_col = egui::Color32::from_rgb(122, 125, 130);
-                    let dash_stroke = Stroke::new(1.2, dash_col);
-                    // Dotted/dashed border along the four edges of the placeholder box
-                    let mut p = box_rect.left() + 6.0;
-                    while p < box_rect.right() - 6.0 {
-                        let p2 = (p + 2.2).min(box_rect.right() - 6.0);
-                        ui.painter().line_segment(
-                            [Pos2::new(p, box_rect.top()), Pos2::new(p2, box_rect.top())],
-                            dash_stroke,
-                        );
-                        ui.painter().line_segment(
-                            [Pos2::new(p, box_rect.bottom()), Pos2::new(p2, box_rect.bottom())],
-                            dash_stroke,
-                        );
-                        p += 5.0;
-                    }
-                    let mut q = box_rect.top() + 6.0;
-                    while q < box_rect.bottom() - 6.0 {
-                        let q2 = (q + 2.2).min(box_rect.bottom() - 6.0);
-                        ui.painter().line_segment(
-                            [Pos2::new(box_rect.left(), q), Pos2::new(box_rect.left(), q2)],
-                            dash_stroke,
-                        );
-                        ui.painter().line_segment(
-                            [Pos2::new(box_rect.right(), q), Pos2::new(box_rect.right(), q2)],
-                            dash_stroke,
-                        );
-                        q += 5.0;
-                    }
-                    // Three tiny sparkle ticks at top-right corner
+                    let dot_col = egui::Color32::from_rgb(168, 173, 182);
+                    let box_outline = rounded_rect_points(box_rect, 8.0);
+                    draw_dotted_closed_path(ui.painter(), &box_outline, 3.2, 0.85, dot_col);
+
+                    // Three tiny sparkle ticks outside the top-right corner
                     let tr = box_rect.right_top();
+                    let tick_stroke = Stroke::new(1.2, dot_col);
                     ui.painter().line_segment(
-                        [tr + egui::vec2(-2.0, -5.0), tr + egui::vec2(-2.0, -9.0)],
-                        dash_stroke,
+                        [tr + egui::vec2(-3.0, -4.5), tr + egui::vec2(-3.0, -8.0)],
+                        tick_stroke,
                     );
                     ui.painter().line_segment(
-                        [tr + egui::vec2(3.0, -3.0), tr + egui::vec2(6.0, -6.0)],
-                        dash_stroke,
+                        [tr + egui::vec2(2.0, -2.5), tr + egui::vec2(5.0, -5.5)],
+                        tick_stroke,
                     );
                     ui.painter().line_segment(
-                        [tr + egui::vec2(5.0, 2.0), tr + egui::vec2(9.0, 2.0)],
-                        dash_stroke,
+                        [tr + egui::vec2(4.0, 2.5), tr + egui::vec2(7.5, 2.5)],
+                        tick_stroke,
                     );
-                    // Cloud silhouette inside the placeholder box
-                    let c = box_rect.center() + egui::vec2(0.0, 2.0);
-                    let cloud_col = egui::Color32::from_rgb(108, 111, 116);
-                    ui.painter().circle_filled(c + egui::vec2(-6.0, 2.0), 6.0, cloud_col);
-                    ui.painter().circle_filled(c + egui::vec2(6.0, 2.0), 5.5, cloud_col);
-                    ui.painter().circle_filled(c + egui::vec2(0.0, -3.5), 7.5, cloud_col);
+
+                    // Cloud silhouette with solid fill + continuous dotted outline
+                    let c = box_rect.center() + egui::vec2(0.0, 1.5);
+                    let cloud_col = egui::Color32::from_rgb(102, 104, 112);
+                    ui.painter().circle_filled(c + egui::vec2(-7.0, 2.5), 6.2, cloud_col);
+                    ui.painter().circle_filled(c + egui::vec2(7.0, 2.5), 6.0, cloud_col);
+                    ui.painter().circle_filled(c + egui::vec2(0.0, -3.5), 7.8, cloud_col);
                     ui.painter().rect_filled(
-                        Rect::from_min_max(c + egui::vec2(-6.0, 1.0), c + egui::vec2(6.0, 8.0)),
+                        Rect::from_min_max(c + egui::vec2(-7.0, 1.0), c + egui::vec2(7.0, 8.7)),
                         CornerRadius::ZERO,
                         cloud_col,
                     );
+                    let cloud_outline = cloud_outline_points(c);
+                    draw_dotted_closed_path(ui.painter(), &cloud_outline, 2.8, 0.78, dot_col);
 
                     ui.add_space(14.0);
                     let msg = if active_tab == 0 {
@@ -553,6 +532,81 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
 
     if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
         state.active_utility = None;
+    }
+}
+
+/// Builds clockwise perimeter points for a rounded rectangle.
+fn rounded_rect_points(rect: Rect, radius: f32) -> Vec<Pos2> {
+    let r = radius.min(rect.width() * 0.5).min(rect.height() * 0.5);
+    let corners = [
+        (Pos2::new(rect.right() - r, rect.top() + r), -std::f32::consts::FRAC_PI_2, 0.0),
+        (Pos2::new(rect.right() - r, rect.bottom() - r), 0.0, std::f32::consts::FRAC_PI_2),
+        (Pos2::new(rect.left() + r, rect.bottom() - r), std::f32::consts::FRAC_PI_2, std::f32::consts::PI),
+        (Pos2::new(rect.left() + r, rect.top() + r), std::f32::consts::PI, std::f32::consts::PI * 1.5),
+    ];
+    let mut pts = Vec::with_capacity(28);
+    for (center, start_a, end_a) in corners {
+        for i in 0..=6 {
+            let t = i as f32 / 6.0;
+            let a = start_a + (end_a - start_a) * t;
+            pts.push(Pos2::new(center.x + r * a.cos(), center.y + r * a.sin()));
+        }
+    }
+    pts
+}
+
+/// Builds clockwise outer contour points for the empty-state cloud silhouette.
+fn cloud_outline_points(c: Pos2) -> Vec<Pos2> {
+    let mut pts = Vec::with_capacity(32);
+    // Top hump arc (left shoulder -> apex -> right shoulder)
+    let top_c = c + egui::vec2(0.0, -3.5);
+    for i in 0..=10 {
+        let a = std::f32::consts::PI * 1.15 + (std::f32::consts::PI * 0.70) * (i as f32 / 10.0);
+        pts.push(Pos2::new(top_c.x + 7.8 * a.cos(), top_c.y + 7.8 * a.sin()));
+    }
+    // Right lobe arc down to flat bottom
+    let right_c = c + egui::vec2(7.0, 2.5);
+    for i in 0..=8 {
+        let a = -0.55 + (std::f32::consts::FRAC_PI_2 + 0.55) * (i as f32 / 8.0);
+        pts.push(Pos2::new(right_c.x + 6.0 * a.cos(), right_c.y + 6.0 * a.sin()));
+    }
+    // Flat bottom right -> left
+    pts.push(Pos2::new(c.x - 7.0, c.y + 8.7));
+    // Left lobe arc back up to top hump
+    let left_c = c + egui::vec2(-7.0, 2.5);
+    for i in 0..=8 {
+        let a = std::f32::consts::FRAC_PI_2 + (std::f32::consts::PI + 0.45) * (i as f32 / 8.0);
+        pts.push(Pos2::new(left_c.x + 6.2 * a.cos(), left_c.y + 6.2 * a.sin()));
+    }
+    pts
+}
+
+/// Places uniformly spaced dots along a closed polygon path.
+fn draw_dotted_closed_path(
+    painter: &egui::Painter,
+    pts: &[Pos2],
+    step: f32,
+    radius: f32,
+    color: egui::Color32,
+) {
+    if pts.len() < 2 {
+        return;
+    }
+    let mut accum = 0.0;
+    for i in 0..pts.len() {
+        let a = pts[i];
+        let b = pts[(i + 1) % pts.len()];
+        let seg_len = a.distance(b);
+        if seg_len <= 0.001 {
+            continue;
+        }
+        let dir = (b - a) / seg_len;
+        let mut d = if accum == 0.0 { 0.0 } else { step - accum };
+        while d <= seg_len {
+            painter.circle_filled(a + dir * d, radius, color);
+            d += step;
+        }
+        accum = (seg_len - (d - step)).max(0.0);
     }
 }
 
