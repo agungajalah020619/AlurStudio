@@ -264,15 +264,15 @@ fn show_header_tooltip(ui: &egui::Ui, anchor_rect: Rect, text: &str) {
     ));
     let galley = tooltip_painter.layout_no_wrap(
         text.to_owned(),
-        FontId::proportional(11.5),
-        egui::Color32::from_rgb(230, 232, 235),
+        FontId::proportional(10.5),
+        egui::Color32::from_rgb(193, 198, 197),
     );
     let pad = egui::vec2(7.0, 2.0);
     let size = galley.size() + pad * 2.0;
     let screen_max_x = ui.ctx().content_rect().max.x;
     let x = (anchor_rect.center().x - size.x * 0.5)
         .clamp(4.0, (screen_max_x - size.x - 4.0).max(4.0));
-    let y = anchor_rect.max.y + 8.0;
+    let y = anchor_rect.max.y + 6.0;
     let pill_rect = Rect::from_min_size(Pos2::new(x, y), size);
 
     tooltip_painter.rect_filled(
