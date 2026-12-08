@@ -229,24 +229,20 @@ fn render_right_cluster(
         );
 
         let is_active = state.is_active(action);
-        let btn_bg = if is_active {
-            let bg = rgb(Palette::ACTIVE_BG);
-            ui.painter().rect_filled(btn_rect, CornerRadius::same(6), bg);
-            bg
+        if is_active {
+            ui.painter()
+                .rect_filled(btn_rect, CornerRadius::same(6), rgb(Palette::ACTIVE_BG));
         } else if resp.hovered() {
-            let bg = rgb(Palette::HOVER_BG);
-            ui.painter().rect_filled(btn_rect, CornerRadius::same(6), bg);
-            bg
-        } else {
-            rgb(Palette::BG_HEADER)
-        };
+            ui.painter()
+                .rect_filled(btn_rect, CornerRadius::same(6), rgb(Palette::HOVER_BG));
+        }
 
         let icon_color = if is_active || resp.hovered() {
             rgb(Palette::TEXT_PRIMARY)
         } else {
             rgb(Palette::ICON_PRIMARY)
         };
-        icons::draw_utility_icon(ui.painter(), btn_rect, action, icon_color, btn_bg);
+        icons::draw_utility_icon(ui.painter(), btn_rect, action, icon_color);
 
         if resp.clicked() {
             state.toggle_utility(action);
