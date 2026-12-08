@@ -7,7 +7,7 @@ use eframe::egui::{
     Pos2, Rect, ResizeDirection, Sense, Stroke, ViewportCommand,
 };
 
-use crate::header;
+use crate::{header, home};
 
 /// Custom font family name for the top-left AlurStudio brand wordmark.
 pub const BRAND_FONT_FAMILY: &str = "AlurStudioBrand";
@@ -237,10 +237,12 @@ impl eframe::App for AlurStudioApp {
                     inner_corner,
                 );
 
-                // Central workspace intentionally kept clean and empty for Phase 1.
+                // Home workspace content: "+ Create project" hero banner.
                 egui::CentralPanel::default()
                     .frame(Frame::NONE)
-                    .show(ui, |_ui| {});
+                    .show(ui, |ui| {
+                        home::show_create_project_banner(ui);
+                    });
             });
 
         if !is_maximized {

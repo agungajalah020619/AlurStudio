@@ -2,6 +2,7 @@
 
 mod app;
 mod header;
+mod home;
 mod icons;
 
 use capcut_core::theme::LayoutMetrics;
