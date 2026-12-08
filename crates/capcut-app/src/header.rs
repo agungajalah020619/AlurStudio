@@ -355,9 +355,9 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                         egui::Color32::WHITE,
                     );
 
-                    ui.add_space((ui.available_width() - 96.0).max(0.0));
+                    ui.add_space((ui.available_width() - 104.0).max(0.0));
                     let (btn_rect, btn_resp) =
-                        ui.allocate_exact_size(egui::vec2(96.0, 26.0), Sense::click());
+                        ui.allocate_exact_size(egui::vec2(104.0, 26.0), Sense::click());
                     let btn_bg = if btn_resp.hovered() {
                         egui::Color32::from_rgb(56, 58, 62)
                     } else {
@@ -370,6 +370,24 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                         Stroke::new(1.0, egui::Color32::from_rgb(66, 68, 72)),
                         egui::StrokeKind::Inside,
                     );
+                    let icon_col = egui::Color32::from_rgb(220, 223, 226);
+                    let ic = Pos2::new(btn_rect.left() + 15.0, btn_rect.center().y);
+                    let vid_rect = Rect::from_center_size(ic, egui::vec2(11.0, 8.5));
+                    ui.painter().rect_stroke(
+                        vid_rect,
+                        CornerRadius::same(2),
+                        Stroke::new(1.2, icon_col),
+                        egui::StrokeKind::Inside,
+                    );
+                    ui.painter().add(egui::Shape::convex_polygon(
+                        vec![
+                            Pos2::new(ic.x - 1.5, ic.y - 2.0),
+                            Pos2::new(ic.x + 2.0, ic.y),
+                            Pos2::new(ic.x - 1.5, ic.y + 2.0),
+                        ],
+                        icon_col,
+                        Stroke::NONE,
+                    ));
                     let btn_galley = ui.painter().layout_no_wrap(
                         "Share files".to_owned(),
                         FontId::proportional(11.5),
@@ -377,7 +395,7 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                     );
                     ui.painter().galley(
                         Pos2::new(
-                            (btn_rect.center().x - btn_galley.size().x * 0.5).round(),
+                            (btn_rect.left() + 26.0).round(),
                             (btn_rect.center().y - btn_galley.size().y * 0.5).round(),
                         ),
                         btn_galley,
@@ -411,7 +429,7 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                         ui.add_space(18.0);
                     }
 
-                    ui.add_space((ui.available_width() - 42.0).max(0.0));
+                    ui.add_space((ui.available_width() - 52.0).max(0.0));
                     let sort_color = egui::Color32::from_rgb(210, 213, 217);
                     let sg = ui.painter().layout_no_wrap(
                         "Sort".to_owned(),
@@ -421,6 +439,31 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                     let (sr, _) = ui.allocate_exact_size(sg.size(), Sense::hover());
                     ui.painter()
                         .galley(Pos2::new(sr.min.x.round(), sr.min.y.round()), sg, sort_color);
+                    ui.add_space(6.0);
+                    let (si_rect, _) =
+                        ui.allocate_exact_size(egui::vec2(14.0, 14.0), Sense::hover());
+                    let sc = si_rect.center();
+                    let s_stroke = Stroke::new(1.2, sort_color);
+                    // Three horizontal bars on the left
+                    for dy in [-3.5, 0.0, 3.5] {
+                        ui.painter().line_segment(
+                            [Pos2::new(sc.x - 5.5, sc.y + dy), Pos2::new(sc.x - 0.5, sc.y + dy)],
+                            s_stroke,
+                        );
+                    }
+                    // Downward arrow on the right
+                    ui.painter().line_segment(
+                        [Pos2::new(sc.x + 3.0, sc.y - 4.0), Pos2::new(sc.x + 3.0, sc.y + 4.0)],
+                        s_stroke,
+                    );
+                    ui.painter().line_segment(
+                        [Pos2::new(sc.x + 0.8, sc.y + 1.8), Pos2::new(sc.x + 3.0, sc.y + 4.0)],
+                        s_stroke,
+                    );
+                    ui.painter().line_segment(
+                        [Pos2::new(sc.x + 5.2, sc.y + 1.8), Pos2::new(sc.x + 3.0, sc.y + 4.0)],
+                        s_stroke,
+                    );
                 });
 
                 // Centered empty state
