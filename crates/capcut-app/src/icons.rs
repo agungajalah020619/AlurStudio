@@ -59,18 +59,18 @@ pub fn draw_utility_icon(
     }
 }
 
-/// Three small hollow rings connected by open segments spanning 14×14 pt.
+/// Three small hollow rings connected by open segments matching reference proportions.
 fn draw_share_icon(painter: &Painter, center: Pos2, color: Color32) {
-    let stroke = Stroke::new(1.3, color);
-    let left = center + Vec2::new(-4.0, 0.0);
-    let top_right = center + Vec2::new(3.5, -4.0);
-    let bottom_right = center + Vec2::new(3.5, 4.0);
-    let node_radius = 1.65;
+    let stroke = Stroke::new(1.25, color);
+    let left = center + Vec2::new(-3.7, 0.0);
+    let top_right = center + Vec2::new(3.2, -3.5);
+    let bottom_right = center + Vec2::new(3.2, 3.5);
+    let node_radius = 1.5;
 
     for target in [top_right, bottom_right] {
         let dir = (target - left).normalized();
-        let start = left + dir * (node_radius + 0.45);
-        let end = target - dir * (node_radius + 0.45);
+        let start = left + dir * (node_radius + 0.35);
+        let end = target - dir * (node_radius + 0.35);
         painter.line_segment([start, end], stroke);
     }
 
@@ -100,51 +100,53 @@ fn draw_update_circle_icon(painter: &Painter, center: Pos2, color: Color32) {
     painter.rect_filled(stem, CornerRadius::ZERO, color);
 }
 
-/// Crisp rectangular speech bubble with compact bottom-center V-tail and distinct `!`.
+/// Smooth-cornered speech bubble (StrokeKind::Inside to prevent miter spikes) with `!`.
 fn draw_feedback_icon(painter: &Painter, center: Pos2, color: Color32, button_bg: Color32) {
-    let stroke = Stroke::new(1.3, color);
-    let box_rect = Rect::from_center_size(center + Vec2::new(0.0, -0.8), Vec2::new(12.2, 9.6));
-    painter.rect_stroke(box_rect, CornerRadius::ZERO, stroke, StrokeKind::Middle);
+    let stroke = Stroke::new(1.35, color);
+    let box_rect = Rect::from_center_size(center + Vec2::new(0.0, -0.7), Vec2::new(13.4, 10.6));
+    painter.rect_stroke(box_rect, CornerRadius::same(1), stroke, StrokeKind::Inside);
 
-    // Punch a crisp 2.2pt opening at bottom-center for the compact V-tail.
+    // Cleanly open bottom-center wall for the compact V-tail.
     let cutout = Rect::from_min_max(
-        Pos2::new(center.x - 1.2, box_rect.max.y - 1.0),
-        Pos2::new(center.x + 1.2, box_rect.max.y + 1.0),
+        Pos2::new(center.x - 1.25, box_rect.max.y - 1.5),
+        Pos2::new(center.x + 1.25, box_rect.max.y + 0.5),
     );
     painter.rect_filled(cutout, CornerRadius::ZERO, button_bg);
 
-    let tail_left = Pos2::new(center.x - 1.4, box_rect.max.y);
-    let tail_tip = Pos2::new(center.x, box_rect.max.y + 1.8);
-    let tail_right = Pos2::new(center.x + 1.4, box_rect.max.y);
-    painter.line_segment([tail_left, tail_tip], stroke);
-    painter.line_segment([tail_tip, tail_right], stroke);
+    let tail_y = box_rect.max.y - 0.65;
+    let tail_left = Pos2::new(center.x - 1.35, tail_y);
+    let tail_tip = Pos2::new(center.x, box_rect.max.y + 1.5);
+    let tail_right = Pos2::new(center.x + 1.35, tail_y);
+    painter.line_segment([tail_left, tail_tip], Stroke::new(1.3, color));
+    painter.line_segment([tail_tip, tail_right], Stroke::new(1.3, color));
 
-    // Exclamation mark with clear separation gap between bar, dot, and bottom wall.
+    // Exclamation mark centered cleanly inside the inner box.
+    let inner_cy = box_rect.center().y;
     let bar = Rect::from_min_max(
-        Pos2::new(center.x - 0.75, box_rect.min.y + 2.1),
-        Pos2::new(center.x + 0.75, box_rect.min.y + 4.7),
+        Pos2::new(center.x - 0.75, inner_cy - 2.6),
+        Pos2::new(center.x + 0.75, inner_cy + 0.1),
     );
     let dot = Rect::from_min_max(
-        Pos2::new(center.x - 0.75, box_rect.min.y + 6.1),
-        Pos2::new(center.x + 0.75, box_rect.min.y + 7.6),
+        Pos2::new(center.x - 0.75, inner_cy + 1.3),
+        Pos2::new(center.x + 0.75, inner_cy + 2.7),
     );
     painter.rect_filled(bar, CornerRadius::ZERO, color);
     painter.rect_filled(dot, CornerRadius::ZERO, color);
 }
 
-/// Crisp 14×14 pointy-top hexagon nut with centered circular hole.
+/// Smooth 14×14 pointy-top hexagon nut with thick outer ring and compact center hole.
 fn draw_settings_icon(painter: &Painter, center: Pos2, color: Color32) {
     let vertices = vec![
-        center + Vec2::new(0.0, -6.0),
-        center + Vec2::new(5.6, -2.9),
-        center + Vec2::new(5.6, 2.9),
-        center + Vec2::new(0.0, 6.0),
-        center + Vec2::new(-5.6, 2.9),
-        center + Vec2::new(-5.6, -2.9),
+        center + Vec2::new(0.0, -5.8),
+        center + Vec2::new(5.4, -2.8),
+        center + Vec2::new(5.4, 2.8),
+        center + Vec2::new(0.0, 5.8),
+        center + Vec2::new(-5.4, 2.8),
+        center + Vec2::new(-5.4, -2.8),
     ];
 
-    painter.add(Shape::closed_line(vertices, Stroke::new(1.35, color)));
-    painter.circle_stroke(center, 1.75, Stroke::new(1.35, color));
+    painter.add(Shape::closed_line(vertices, Stroke::new(1.55, color)));
+    painter.circle_stroke(center, 1.5, Stroke::new(1.45, color));
 }
 
 /// Draws Windows-style vector minimize, maximize/restore, or close glyphs (`10×10` bounds).
