@@ -15,10 +15,11 @@ pub const fn rgb(color: Rgb) -> Color32 {
 /// Top-level Rust + egui application state for CapCut Desktop.
 pub struct CapCutApp {
     header_state: HeaderState,
+    brand_mark: Option<egui::TextureHandle>,
 }
 
 impl CapCutApp {
-    /// Initializes dark theme visuals and initial desktop shell state.
+    /// Initializes dark theme visuals, brand logo texture, and initial desktop shell state.
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let mut visuals = egui::Visuals::dark();
         visuals.window_fill = rgb(Palette::BG_WINDOW);
@@ -27,10 +28,27 @@ impl CapCutApp {
         visuals.override_text_color = Some(rgb(Palette::TEXT_PRIMARY));
         cc.egui_ctx.set_visuals(visuals);
 
+        let brand_mark = load_brand_mark(&cc.egui_ctx);
+
         Self {
             header_state: HeaderState::default(),
+            brand_mark,
         }
     }
+}
+
+fn load_brand_mark(ctx: &egui::Context) -> Option<egui::TextureHandle> {
+    let bytes = include_bytes!("../assets/brand-mark.png");
+    let icon = eframe::icon_data::from_png_bytes(bytes).ok()?;
+    let color_image = egui::ColorImage::from_rgba_unmultiplied(
+        [icon.width as usize, icon.height as usize],
+        &icon.rgba,
+    );
+    Some(ctx.load_texture(
+        "capcut_brand_mark",
+        color_image,
+        egui::TextureOptions::LINEAR,
+    ))
 }
 
 impl eframe::App for CapCutApp {
@@ -74,7 +92,13 @@ impl eframe::App for CapCutApp {
                 };
 
                 // Custom CapCut top bar (brand mark on the left, utility & window controls on the right).
-                header::show(ui, &mut self.header_state, is_maximized, inner_corner);
+                header::show(
+                    ui,
+                    &mut self.header_state,
+                    self.brand_mark.as_ref(),
+                    is_maximized,
+                    inner_corner,
+                );
 
                 // Central workspace intentionally kept clean and empty for Phase 1.
                 egui::CentralPanel::default()
