@@ -117,6 +117,7 @@ fn configure_windows_surface(app_title: &str) {
     unsafe extern "system" {
         fn GetActiveWindow() -> isize;
         fn FindWindowW(class_name: *const u16, window_name: *const u16) -> isize;
+        fn GetClassLongPtrW(hwnd: isize, index: i32) -> isize;
         fn SetClassLongPtrW(hwnd: isize, index: i32, new_long: isize) -> isize;
     }
 
@@ -147,7 +148,10 @@ fn configure_windows_surface(app_title: &str) {
         return;
     }
 
+    const GCL_STYLE: i32 = -26;
     const GCLP_HBRBACKGROUND: i32 = -10;
+    const CS_VREDRAW: isize = 0x0001;
+    const CS_HREDRAW: isize = 0x0002;
     const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
     const DWMWA_BORDER_COLOR: u32 = 34;
     const DWMWCP_ROUND: u32 = 2;
@@ -158,6 +162,11 @@ fn configure_windows_surface(app_title: &str) {
 
     // SAFETY: `hwnd` is a valid top-level window handle; GDI/DWM handles are valid for process lifetime.
     unsafe {
+        let style = GetClassLongPtrW(hwnd, GCL_STYLE);
+        let new_style = style & !(CS_HREDRAW | CS_VREDRAW);
+        if new_style != style {
+            let _ = SetClassLongPtrW(hwnd, GCL_STYLE, new_style);
+        }
         let brush = CreateSolidBrush(BG_COLORREF);
         if brush != 0 {
             let _ = SetClassLongPtrW(hwnd, GCLP_HBRBACKGROUND, brush);
