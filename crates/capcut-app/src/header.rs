@@ -280,7 +280,7 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
     let viewport_id = egui::ViewportId::from_hash_of("share_history_window");
     let builder = egui::ViewportBuilder::default()
         .with_title("Share history")
-        .with_inner_size([874.0, 722.0])
+        .with_inner_size([892.0, 728.0])
         .with_min_inner_size([640.0, 480.0])
         .with_decorations(false)
         .with_transparent(false);
@@ -290,28 +290,33 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
         .show_viewport_immediate(viewport_id, builder, |vui, _class| {
             let full_rect = vui.max_rect();
             let frame = egui::Frame::NONE
-                .fill(egui::Color32::from_rgb(18, 18, 18))
-                .stroke(Stroke::new(1.0, egui::Color32::from_rgb(48, 50, 52)))
-                .inner_margin(egui::Margin::symmetric(24, 18));
+                .fill(egui::Color32::from_rgb(19, 19, 20))
+                .stroke(Stroke::new(1.0, egui::Color32::from_rgb(46, 48, 50)))
+                .inner_margin(egui::Margin {
+                    left: 24,
+                    right: 20,
+                    top: 12,
+                    bottom: 20,
+                });
 
             egui::CentralPanel::default()
                 .frame(frame)
                 .show(vui, |ui| {
                     // Top-right close (X) row + draggable title strip
                     ui.horizontal(|ui| {
-                        let drag_w = (ui.available_width() - 24.0).max(40.0);
+                        let drag_w = (ui.available_width() - 20.0).max(40.0);
                         let (_, drag_resp) =
-                            ui.allocate_exact_size(egui::vec2(drag_w, 20.0), Sense::click_and_drag());
+                            ui.allocate_exact_size(egui::vec2(drag_w, 18.0), Sense::click_and_drag());
                         if drag_resp.drag_started_by(egui::PointerButton::Primary) {
                             ui.send_viewport_cmd(ViewportCommand::StartDrag);
                         }
 
                         let (close_rect, close_resp) =
-                            ui.allocate_exact_size(egui::vec2(20.0, 20.0), Sense::click());
+                            ui.allocate_exact_size(egui::vec2(18.0, 18.0), Sense::click());
                         let x_color = if close_resp.hovered() {
                             egui::Color32::WHITE
                         } else {
-                            egui::Color32::from_rgb(170, 174, 178)
+                            egui::Color32::from_rgb(175, 178, 182)
                         };
                         let c = close_rect.center();
                         let s = Stroke::new(1.3, x_color);
@@ -328,12 +333,14 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                         }
                     });
 
+                    ui.add_space(6.0);
+
                     // Title ("Share history") + "Share files" button
                     ui.horizontal(|ui| {
                         let title = ui.painter().layout_no_wrap(
                             "Share history".to_owned(),
-                            FontId::proportional(18.0),
-                            egui::Color32::from_rgb(240, 242, 245),
+                            FontId::new(16.5, FontFamily::Name(BRAND_FONT_FAMILY.into())),
+                            egui::Color32::from_rgb(236, 238, 240),
                         );
                         let (t_rect, t_resp) =
                             ui.allocate_exact_size(title.size(), Sense::click_and_drag());
@@ -346,7 +353,8 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                             egui::Color32::WHITE,
                         );
 
-                        let spacer_w = (ui.available_width() - 104.0).max(0.0);
+                        let btn_w = 102.0;
+                        let spacer_w = (ui.available_width() - btn_w - 6.0).max(0.0);
                         let (_, spacer_resp) =
                             ui.allocate_exact_size(egui::vec2(spacer_w, 26.0), Sense::click_and_drag());
                         if spacer_resp.drag_started_by(egui::PointerButton::Primary) {
@@ -354,22 +362,24 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                         }
 
                         let (btn_rect, btn_resp) =
-                            ui.allocate_exact_size(egui::vec2(104.0, 26.0), Sense::click());
+                            ui.allocate_exact_size(egui::vec2(btn_w, 26.0), Sense::click());
                         let btn_bg = if btn_resp.hovered() {
-                            egui::Color32::from_rgb(56, 58, 62)
+                            egui::Color32::from_rgb(60, 62, 67)
                         } else {
-                            egui::Color32::from_rgb(42, 44, 47)
+                            egui::Color32::from_rgb(46, 48, 52)
                         };
-                        ui.painter().rect(
+                        ui.painter().rect_filled(
                             btn_rect,
                             CornerRadius::same(6),
                             btn_bg,
-                            Stroke::new(1.0, egui::Color32::from_rgb(66, 68, 72)),
-                            egui::StrokeKind::Inside,
                         );
-                        let icon_col = egui::Color32::from_rgb(220, 223, 226);
-                        let ic = Pos2::new(btn_rect.left() + 15.0, btn_rect.center().y);
-                        let vid_rect = Rect::from_center_size(ic, egui::vec2(11.0, 8.5));
+                        // Video-share icon (rounded box + play triangle + bottom-right share chevron)
+                        let icon_col = egui::Color32::from_rgb(222, 225, 228);
+                        let ic = Pos2::new(btn_rect.left() + 16.0, btn_rect.center().y);
+                        let vid_rect = Rect::from_center_size(
+                            ic + egui::vec2(-1.0, -0.5),
+                            egui::vec2(10.5, 8.0),
+                        );
                         ui.painter().rect_stroke(
                             vid_rect,
                             CornerRadius::same(2),
@@ -378,21 +388,28 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                         );
                         ui.painter().add(egui::Shape::convex_polygon(
                             vec![
-                                Pos2::new(ic.x - 1.5, ic.y - 2.0),
-                                Pos2::new(ic.x + 2.0, ic.y),
-                                Pos2::new(ic.x - 1.5, ic.y + 2.0),
+                                Pos2::new(ic.x - 2.3, ic.y - 2.3),
+                                Pos2::new(ic.x + 1.0, ic.y - 0.5),
+                                Pos2::new(ic.x - 2.3, ic.y + 1.3),
                             ],
                             icon_col,
                             Stroke::NONE,
                         ));
+                        let sh = ic + egui::vec2(4.0, 3.0);
+                        let sh_s = Stroke::new(1.2, icon_col);
+                        ui.painter()
+                            .line_segment([sh, sh + egui::vec2(2.8, -1.8)], sh_s);
+                        ui.painter()
+                            .line_segment([sh, sh + egui::vec2(2.8, 1.8)], sh_s);
+
                         let btn_galley = ui.painter().layout_no_wrap(
                             "Share files".to_owned(),
                             FontId::proportional(11.5),
-                            egui::Color32::from_rgb(230, 232, 235),
+                            egui::Color32::from_rgb(232, 234, 237),
                         );
                         ui.painter().galley(
                             Pos2::new(
-                                (btn_rect.left() + 26.0).round(),
+                                (btn_rect.left() + 28.0).round(),
                                 (btn_rect.center().y - btn_galley.size().y * 0.5).round(),
                             ),
                             btn_galley,
@@ -400,20 +417,20 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                         );
                     });
 
-                    ui.add_space(14.0);
+                    ui.add_space(16.0);
 
                     // Tabs ("Shared with you", "Shared by you") + "Sort"
                     ui.horizontal(|ui| {
                         for (idx, label) in ["Shared with you", "Shared by you"].iter().enumerate() {
                             let is_sel = active_tab == idx;
                             let color = if is_sel {
-                                egui::Color32::from_rgb(240, 242, 245)
+                                egui::Color32::from_rgb(236, 238, 240)
                             } else {
-                                egui::Color32::from_rgb(145, 148, 152)
+                                egui::Color32::from_rgb(138, 141, 146)
                             };
                             let g = ui.painter().layout_no_wrap(
                                 (*label).to_owned(),
-                                FontId::proportional(12.0),
+                                FontId::proportional(11.0),
                                 color,
                             );
                             let (r, resp) = ui.allocate_exact_size(g.size(), Sense::click());
@@ -426,11 +443,11 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                             ui.add_space(18.0);
                         }
 
-                        ui.add_space((ui.available_width() - 52.0).max(0.0));
-                        let sort_color = egui::Color32::from_rgb(210, 213, 217);
+                        ui.add_space((ui.available_width() - 56.0).max(0.0));
+                        let sort_color = egui::Color32::from_rgb(218, 221, 225);
                         let sg = ui.painter().layout_no_wrap(
                             "Sort".to_owned(),
-                            FontId::proportional(11.5),
+                            FontId::proportional(11.0),
                             sort_color,
                         );
                         let (sr, _) = ui.allocate_exact_size(sg.size(), Sense::hover());
@@ -440,7 +457,7 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                         let (si_rect, _) =
                             ui.allocate_exact_size(egui::vec2(14.0, 14.0), Sense::hover());
                         let sc = si_rect.center();
-                        let s_stroke = Stroke::new(1.2, sort_color);
+                        let s_stroke = Stroke::new(1.4, sort_color);
                         for dy in [-3.5, 0.0, 3.5] {
                             ui.painter().line_segment(
                                 [
@@ -475,12 +492,12 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                             CornerRadius::same(8),
                             egui::Color32::from_rgb(52, 54, 59),
                         );
-                        let dot_col = egui::Color32::from_rgb(168, 173, 182);
+                        let box_dot_col = egui::Color32::from_rgb(108, 114, 124);
                         let box_outline = rounded_rect_points(box_rect, 8.0);
-                        draw_dotted_closed_path(ui.painter(), &box_outline, 3.2, 0.85, dot_col);
+                        draw_dotted_closed_path(ui.painter(), &box_outline, 2.6, 0.7, box_dot_col);
 
                         let tr = box_rect.right_top();
-                        let tick_stroke = Stroke::new(1.2, dot_col);
+                        let tick_stroke = Stroke::new(1.1, egui::Color32::from_rgb(122, 128, 138));
                         ui.painter().line_segment(
                             [tr + egui::vec2(-3.0, -4.5), tr + egui::vec2(-3.0, -8.0)],
                             tick_stroke,
@@ -496,6 +513,7 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
 
                         let c = box_rect.center() + egui::vec2(0.0, 1.5);
                         let cloud_col = egui::Color32::from_rgb(102, 104, 112);
+                        let cloud_dot_col = egui::Color32::from_rgb(130, 136, 146);
                         ui.painter()
                             .circle_filled(c + egui::vec2(-7.0, 2.5), 6.2, cloud_col);
                         ui.painter()
@@ -508,7 +526,13 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                             cloud_col,
                         );
                         let cloud_outline = cloud_outline_points(c);
-                        draw_dotted_closed_path(ui.painter(), &cloud_outline, 2.8, 0.78, dot_col);
+                        draw_dotted_closed_path(
+                            ui.painter(),
+                            &cloud_outline,
+                            2.4,
+                            0.65,
+                            cloud_dot_col,
+                        );
 
                         ui.add_space(14.0);
                         let msg = if active_tab == 0 {
@@ -518,8 +542,8 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                         };
                         let eg = ui.painter().layout_no_wrap(
                             msg.to_owned(),
-                            FontId::proportional(12.0),
-                            egui::Color32::from_rgb(148, 151, 156),
+                            FontId::proportional(11.5),
+                            egui::Color32::from_rgb(130, 134, 140),
                         );
                         let (er, _) = ui.allocate_exact_size(eg.size(), Sense::hover());
                         ui.painter().galley(
