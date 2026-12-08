@@ -127,7 +127,7 @@ fn right_cluster_width() -> f32 {
     let utilities = HeaderUtilityAction::ALL.len() as f32;
     let utility_width = utilities * LayoutMetrics::UTILITY_BUTTON_SIZE
         + (utilities - 1.0) * LayoutMetrics::UTILITY_ICON_SPACING;
-    let divider_section = 16.0;
+    let divider_section = LayoutMetrics::DIVIDER_HALF_GAP * 2.0 + 1.0;
     let window_controls = 3.0 * LayoutMetrics::WINDOW_CONTROL_WIDTH;
     utility_width + divider_section + window_controls + 8.0
 }
@@ -138,11 +138,11 @@ fn render_right_cluster(
     state: &mut HeaderState,
     is_maximized: bool,
 ) {
-    let mut cursor_x = header_rect.max.x - 4.0;
+    let mut cursor_x = header_rect.max.x - 5.0;
     let center_y = header_rect.center().y;
     let header_h = header_rect.height();
 
-    // Window controls from right to left: Close, Maximize/Restore, Minimize.
+    // Window controls from right to left: Close, Maximize/Restore, Minimize (36pt pitch).
     let controls = [
         WindowControlAction::Close,
         WindowControlAction::ToggleMaximize,
@@ -177,8 +177,10 @@ fn render_right_cluster(
 
         let icon_color = if resp.hovered() {
             rgb(Palette::TEXT_PRIMARY)
+        } else if matches!(control, WindowControlAction::Minimize) {
+            rgb(Palette::WINDOW_CONTROL_MINIMIZE)
         } else {
-            rgb(Palette::ICON_PRIMARY)
+            rgb(Palette::WINDOW_CONTROL_PRIMARY)
         };
         icons::draw_window_control(ui.painter(), btn_rect, control, is_maximized, icon_color);
 
@@ -199,8 +201,8 @@ fn render_right_cluster(
         resp.on_hover_text(control.tooltip(is_maximized));
     }
 
-    // Vertical divider separating utility buttons from window controls (matching CapCut's 36pt pitch).
-    cursor_x -= 4.0;
+    // Vertical divider dead-center in the 41pt gap between Settings and Minimize centers.
+    cursor_x -= LayoutMetrics::DIVIDER_HALF_GAP;
     let half_div = LayoutMetrics::DIVIDER_HEIGHT * 0.5;
     ui.painter().line_segment(
         [
@@ -209,7 +211,7 @@ fn render_right_cluster(
         ],
         Stroke::new(1.0, rgb(Palette::DIVIDER)),
     );
-    cursor_x -= 8.0;
+    cursor_x -= LayoutMetrics::DIVIDER_HALF_GAP + 4.0;
 
     // 4 utility buttons rendered right-to-left so visual left-to-right matches HeaderUtilityAction::ALL.
     for action in HeaderUtilityAction::ALL.iter().copied().rev() {
@@ -227,20 +229,24 @@ fn render_right_cluster(
         );
 
         let is_active = state.is_active(action);
-        if is_active {
-            ui.painter()
-                .rect_filled(btn_rect, CornerRadius::same(6), rgb(Palette::ACTIVE_BG));
+        let btn_bg = if is_active {
+            let bg = rgb(Palette::ACTIVE_BG);
+            ui.painter().rect_filled(btn_rect, CornerRadius::same(6), bg);
+            bg
         } else if resp.hovered() {
-            ui.painter()
-                .rect_filled(btn_rect, CornerRadius::same(6), rgb(Palette::HOVER_BG));
-        }
+            let bg = rgb(Palette::HOVER_BG);
+            ui.painter().rect_filled(btn_rect, CornerRadius::same(6), bg);
+            bg
+        } else {
+            rgb(Palette::BG_HEADER)
+        };
 
         let icon_color = if is_active || resp.hovered() {
             rgb(Palette::TEXT_PRIMARY)
         } else {
             rgb(Palette::ICON_PRIMARY)
         };
-        icons::draw_utility_icon(ui.painter(), btn_rect, action, icon_color);
+        icons::draw_utility_icon(ui.painter(), btn_rect, action, icon_color, btn_bg);
 
         if resp.clicked() {
             state.toggle_utility(action);
