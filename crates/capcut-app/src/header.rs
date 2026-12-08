@@ -197,10 +197,6 @@ fn render_right_cluster(
                 }
             }
         }
-
-        if resp.hovered() {
-            show_header_tooltip(ui, btn_rect, control.tooltip(is_maximized));
-        }
     }
 
     // Vertical divider dead-center in the 41pt gap between Settings and Minimize centers.
