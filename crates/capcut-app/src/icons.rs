@@ -47,14 +47,13 @@ pub fn draw_utility_icon(
     button_rect: Rect,
     action: HeaderUtilityAction,
     color: Color32,
-    button_bg: Color32,
 ) {
     let center = button_rect.center();
 
     match action {
         HeaderUtilityAction::Share => draw_share_icon(painter, center, color),
         HeaderUtilityAction::UpdateHelp => draw_update_circle_icon(painter, center, color),
-        HeaderUtilityAction::Feedback => draw_feedback_icon(painter, center, color, button_bg),
+        HeaderUtilityAction::Feedback => draw_feedback_icon(painter, center, color),
         HeaderUtilityAction::Settings => draw_settings_icon(painter, center, color),
     }
 }
@@ -100,35 +99,41 @@ fn draw_update_circle_icon(painter: &Painter, center: Pos2, color: Color32) {
     painter.rect_filled(stem, CornerRadius::ZERO, color);
 }
 
-/// Smooth-cornered speech bubble (StrokeKind::Inside to prevent miter spikes) with `!`.
-fn draw_feedback_icon(painter: &Painter, center: Pos2, color: Color32, button_bg: Color32) {
-    let stroke = Stroke::new(1.35, color);
-    let box_rect = Rect::from_center_size(center + Vec2::new(0.0, -0.7), Vec2::new(13.4, 10.6));
-    painter.rect_stroke(box_rect, CornerRadius::same(1), stroke, StrokeKind::Inside);
+/// Chamfered-corner speech bubble with open bottom V-tail and cleanly separated `!`.
+fn draw_feedback_icon(painter: &Painter, center: Pos2, color: Color32) {
+    let stroke = Stroke::new(1.55, color);
+    let left = center.x - 6.0;
+    let right = center.x + 6.0;
+    let top = center.y - 5.5;
+    let bottom = center.y + 3.9;
+    let cx = center.x;
+    let c = 0.95; // subtle corner bevel avoiding miter spikes
+    let tail_hw = 1.75;
+    let tail_tip_y = bottom + 2.05;
 
-    // Cleanly open bottom-center wall for the compact V-tail.
-    let cutout = Rect::from_min_max(
-        Pos2::new(center.x - 1.25, box_rect.max.y - 1.5),
-        Pos2::new(center.x + 1.25, box_rect.max.y + 0.5),
-    );
-    painter.rect_filled(cutout, CornerRadius::ZERO, button_bg);
+    let outline = vec![
+        Pos2::new(left + c, top),
+        Pos2::new(right - c, top),
+        Pos2::new(right, top + c),
+        Pos2::new(right, bottom - c),
+        Pos2::new(right - c, bottom),
+        Pos2::new(cx + tail_hw, bottom),
+        Pos2::new(cx, tail_tip_y),
+        Pos2::new(cx - tail_hw, bottom),
+        Pos2::new(left + c, bottom),
+        Pos2::new(left, bottom - c),
+        Pos2::new(left, top + c),
+    ];
+    painter.add(Shape::closed_line(outline, stroke));
 
-    let tail_y = box_rect.max.y - 0.65;
-    let tail_left = Pos2::new(center.x - 1.35, tail_y);
-    let tail_tip = Pos2::new(center.x, box_rect.max.y + 1.5);
-    let tail_right = Pos2::new(center.x + 1.35, tail_y);
-    painter.line_segment([tail_left, tail_tip], Stroke::new(1.3, color));
-    painter.line_segment([tail_tip, tail_right], Stroke::new(1.3, color));
-
-    // Exclamation mark centered cleanly inside the inner box.
-    let inner_cy = box_rect.center().y;
+    // Exclamation mark with a taller top bar, compact dot, and clear bottom margin.
     let bar = Rect::from_min_max(
-        Pos2::new(center.x - 0.75, inner_cy - 2.6),
-        Pos2::new(center.x + 0.75, inner_cy + 0.1),
+        Pos2::new(cx - 0.8, top + 1.85),
+        Pos2::new(cx + 0.8, top + 4.15),
     );
     let dot = Rect::from_min_max(
-        Pos2::new(center.x - 0.75, inner_cy + 1.3),
-        Pos2::new(center.x + 0.75, inner_cy + 2.7),
+        Pos2::new(cx - 0.8, top + 5.45),
+        Pos2::new(cx + 0.8, top + 6.55),
     );
     painter.rect_filled(bar, CornerRadius::ZERO, color);
     painter.rect_filled(dot, CornerRadius::ZERO, color);
