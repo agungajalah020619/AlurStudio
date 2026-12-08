@@ -259,7 +259,11 @@ fn render_right_cluster(
         }
 
         if resp.hovered() && !state.is_active(action) {
-            show_header_tooltip(ui, btn_rect, action.label());
+            if action == HeaderUtilityAction::UpdateHelp {
+                show_update_tooltip(ui, btn_rect);
+            } else {
+                show_header_tooltip(ui, btn_rect, action.label());
+            }
         }
     }
 }
@@ -433,6 +437,47 @@ fn draw_popup_menu_row(ui: &mut egui::Ui, label: &str, has_submenu: bool) -> egu
     }
 
     resp
+}
+
+/// Renders the 2-line Update status tooltip (`You're up to date` + version) below the `↑` icon.
+fn show_update_tooltip(ui: &egui::Ui, anchor_rect: Rect) {
+    let tooltip_painter = ui.ctx().layer_painter(egui::LayerId::new(
+        egui::Order::Tooltip,
+        ui.scope_id().with("update_header_tooltip"),
+    ));
+    let title_galley = tooltip_painter.layout_no_wrap(
+        "You're up to date".to_owned(),
+        FontId::proportional(11.5),
+        egui::Color32::from_rgb(220, 224, 226),
+    );
+    let sub_galley = tooltip_painter.layout_no_wrap(
+        format!("Your current version: {}", env!("CARGO_PKG_VERSION")),
+        FontId::proportional(10.0),
+        egui::Color32::from_rgb(150, 155, 160),
+    );
+    let pad = egui::vec2(10.0, 6.0);
+    let line_gap = 2.0;
+    let content_w = title_galley.size().x.max(sub_galley.size().x);
+    let content_h = title_galley.size().y + line_gap + sub_galley.size().y;
+    let size = egui::vec2(content_w, content_h) + pad * 2.0;
+    let screen_max_x = ui.ctx().content_rect().max.x;
+    let x = (anchor_rect.center().x - size.x * 0.5)
+        .clamp(4.0, (screen_max_x - size.x - 4.0).max(4.0));
+    let y = anchor_rect.max.y + 8.0;
+    let pill_rect = Rect::from_min_size(Pos2::new(x, y), size);
+
+    tooltip_painter.rect_filled(
+        pill_rect,
+        CornerRadius::same(6),
+        egui::Color32::from_rgb(20, 20, 20),
+    );
+    let title_pos = Pos2::new((pill_rect.min.x + pad.x).round(), (pill_rect.min.y + pad.y).round());
+    let sub_pos = Pos2::new(
+        title_pos.x,
+        (title_pos.y + title_galley.size().y + line_gap).round(),
+    );
+    tooltip_painter.galley(title_pos, title_galley, egui::Color32::WHITE);
+    tooltip_painter.galley(sub_pos, sub_galley, egui::Color32::WHITE);
 }
 
 /// Renders a compact dark pill tooltip centered beneath the hovered header control.
