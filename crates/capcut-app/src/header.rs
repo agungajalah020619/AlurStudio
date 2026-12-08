@@ -353,54 +353,42 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                             egui::Color32::WHITE,
                         );
 
-                        let btn_w = 102.0;
-                        let spacer_w = (ui.available_width() - btn_w - 6.0).max(0.0);
+                        let btn_w = 92.0;
+                        let spacer_w = (ui.available_width() - btn_w - 4.0).max(0.0);
                         let (_, spacer_resp) =
-                            ui.allocate_exact_size(egui::vec2(spacer_w, 26.0), Sense::click_and_drag());
+                            ui.allocate_exact_size(egui::vec2(spacer_w, 22.0), Sense::click_and_drag());
                         if spacer_resp.drag_started_by(egui::PointerButton::Primary) {
                             ui.send_viewport_cmd(ViewportCommand::StartDrag);
                         }
 
                         let (btn_rect, btn_resp) =
-                            ui.allocate_exact_size(egui::vec2(btn_w, 26.0), Sense::click());
+                            ui.allocate_exact_size(egui::vec2(btn_w, 22.0), Sense::click());
                         let btn_bg = if btn_resp.hovered() {
-                            egui::Color32::from_rgb(60, 62, 67)
+                            egui::Color32::from_rgb(56, 56, 61)
                         } else {
-                            egui::Color32::from_rgb(46, 48, 52)
+                            egui::Color32::from_rgb(41, 41, 45)
                         };
                         ui.painter().rect_filled(
                             btn_rect,
-                            CornerRadius::same(6),
+                            CornerRadius::same(5),
                             btn_bg,
                         );
-                        // Video-share icon (rounded box + play triangle + bottom-right share chevron)
-                        let icon_col = egui::Color32::from_rgb(222, 225, 228);
-                        let ic = Pos2::new(btn_rect.left() + 16.0, btn_rect.center().y);
-                        let vid_rect = Rect::from_center_size(
-                            ic + egui::vec2(-1.0, -0.5),
-                            egui::vec2(10.5, 8.0),
-                        );
-                        ui.painter().rect_stroke(
-                            vid_rect,
-                            CornerRadius::same(2),
-                            Stroke::new(1.2, icon_col),
-                            egui::StrokeKind::Inside,
-                        );
-                        ui.painter().add(egui::Shape::convex_polygon(
-                            vec![
-                                Pos2::new(ic.x - 2.3, ic.y - 2.3),
-                                Pos2::new(ic.x + 1.0, ic.y - 0.5),
-                                Pos2::new(ic.x - 2.3, ic.y + 1.3),
-                            ],
-                            icon_col,
-                            Stroke::NONE,
-                        ));
-                        let sh = ic + egui::vec2(4.0, 3.0);
-                        let sh_s = Stroke::new(1.2, icon_col);
-                        ui.painter()
-                            .line_segment([sh, sh + egui::vec2(2.8, -1.8)], sh_s);
-                        ui.painter()
-                            .line_segment([sh, sh + egui::vec2(2.8, 1.8)], sh_s);
+                        if let Some(icon_tex) = load_share_asset(
+                            ui.ctx(),
+                            "share_files_icon",
+                            include_bytes!("../assets/share-files-icon.png"),
+                        ) {
+                            let icon_rect = Rect::from_center_size(
+                                Pos2::new(btn_rect.left() + 16.0, btn_rect.center().y),
+                                egui::vec2(14.0, 14.0),
+                            );
+                            ui.painter().image(
+                                icon_tex.id(),
+                                icon_rect,
+                                Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
+                                egui::Color32::WHITE,
+                            );
+                        }
 
                         let btn_galley = ui.painter().layout_no_wrap(
                             "Share files".to_owned(),
@@ -409,7 +397,7 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                         );
                         ui.painter().galley(
                             Pos2::new(
-                                (btn_rect.left() + 28.0).round(),
+                                (btn_rect.left() + 27.0).round(),
                                 (btn_rect.center().y - btn_galley.size().y * 0.5).round(),
                             ),
                             btn_galley,
@@ -453,39 +441,34 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                         let (sr, _) = ui.allocate_exact_size(sg.size(), Sense::hover());
                         ui.painter()
                             .galley(Pos2::new(sr.min.x.round(), sr.min.y.round()), sg, sort_color);
-                        ui.add_space(6.0);
+                        ui.add_space(5.0);
                         let (si_rect, _) =
-                            ui.allocate_exact_size(egui::vec2(14.0, 14.0), Sense::hover());
-                        let sc = si_rect.center();
-                        let s_stroke = Stroke::new(1.4, sort_color);
-                        for dy in [-3.5, 0.0, 3.5] {
-                            ui.painter().line_segment(
-                                [
-                                    Pos2::new(sc.x - 5.5, sc.y + dy),
-                                    Pos2::new(sc.x - 0.5, sc.y + dy),
-                                ],
-                                s_stroke,
+                            ui.allocate_exact_size(egui::vec2(15.0, 14.0), Sense::hover());
+                        if let Some(sort_tex) = load_share_asset(
+                            ui.ctx(),
+                            "share_sort_icon",
+                            include_bytes!("../assets/share-sort-icon.png"),
+                        ) {
+                            let icon_rect =
+                                Rect::from_center_size(si_rect.center(), egui::vec2(15.0, 13.0));
+                            ui.painter().image(
+                                sort_tex.id(),
+                                icon_rect,
+                                Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
+                                egui::Color32::WHITE,
                             );
                         }
-                        ui.painter().line_segment(
-                            [Pos2::new(sc.x + 3.0, sc.y - 4.0), Pos2::new(sc.x + 3.0, sc.y + 4.0)],
-                            s_stroke,
-                        );
-                        ui.painter().line_segment(
-                            [Pos2::new(sc.x + 0.8, sc.y + 1.8), Pos2::new(sc.x + 3.0, sc.y + 4.0)],
-                            s_stroke,
-                        );
-                        ui.painter().line_segment(
-                            [Pos2::new(sc.x + 5.2, sc.y + 1.8), Pos2::new(sc.x + 3.0, sc.y + 4.0)],
-                            s_stroke,
-                        );
                     });
 
                     // Centered empty state using the pixel-matched cloud sprite asset
                     let rem_h = ui.available_height();
                     ui.add_space((rem_h * 0.34).max(20.0));
                     ui.vertical_centered(|ui| {
-                        let tex = share_empty_cloud_texture(ui.ctx());
+                        let tex = load_share_asset(
+                            ui.ctx(),
+                            "share_empty_cloud",
+                            include_bytes!("../assets/share-empty-cloud.png"),
+                        );
                         if let Some(tex) = tex {
                             let img_size = egui::vec2(72.0, 70.0);
                             let (img_rect, _) = ui.allocate_exact_size(img_size, Sense::hover());
@@ -528,22 +511,21 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
     }
 }
 
-fn share_empty_cloud_texture(ctx: &egui::Context) -> Option<egui::TextureHandle> {
-    let tex_id = egui::Id::new("share_empty_cloud_texture");
+fn load_share_asset(
+    ctx: &egui::Context,
+    key: &str,
+    bytes: &[u8],
+) -> Option<egui::TextureHandle> {
+    let tex_id = egui::Id::NULL.with(key);
     if let Some(existing) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(tex_id)) {
         return Some(existing);
     }
-    let bytes = include_bytes!("../assets/share-empty-cloud.png");
     let icon = eframe::icon_data::from_png_bytes(bytes).ok()?;
     let color_image = egui::ColorImage::from_rgba_unmultiplied(
         [icon.width as usize, icon.height as usize],
         &icon.rgba,
     );
-    let handle = ctx.load_texture(
-        "share_empty_cloud",
-        color_image,
-        egui::TextureOptions::LINEAR,
-    );
+    let handle = ctx.load_texture(key, color_image, egui::TextureOptions::LINEAR);
     ctx.data_mut(|d| d.insert_temp(tex_id, handle.clone()));
     Some(handle)
 }
