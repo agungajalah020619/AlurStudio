@@ -280,8 +280,8 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
     let viewport_id = egui::ViewportId::from_hash_of("share_history_window");
     let builder = egui::ViewportBuilder::default()
         .with_title("Share history")
-        .with_inner_size([892.0, 728.0])
-        .with_min_inner_size([640.0, 480.0])
+        .with_inner_size([780.0, 580.0])
+        .with_min_inner_size([600.0, 440.0])
         .with_decorations(false)
         .with_transparent(false);
 
