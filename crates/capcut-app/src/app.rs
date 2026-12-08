@@ -212,7 +212,7 @@ impl eframe::App for AlurStudioApp {
         let outer_rect = ui.max_rect();
 
         let container_frame = Frame::new()
-            .fill(rgb(Palette::BG_WINDOW))
+            .fill(Color32::from_rgb(9, 9, 9))
             .corner_radius(corner_radius)
             .stroke(border_stroke)
             .inner_margin(outer_margin);
@@ -225,6 +225,8 @@ impl eframe::App for AlurStudioApp {
                 } else {
                     CornerRadius::same(LayoutMetrics::WINDOW_CORNER_RADIUS.saturating_sub(1))
                 };
+
+                paint_top_teal_gradient(ui.painter(), ui.max_rect());
 
                 // Custom AlurStudio top bar (brand mark on the left, utility & window controls on the right).
                 header::show(
@@ -245,6 +247,28 @@ impl eframe::App for AlurStudioApp {
             handle_window_resize_edges(ui, outer_rect);
         }
     }
+}
+
+/// Paints CapCut's smooth vertical fade from top dark teal (`#00191D`) into dark charcoal (`#090909`).
+fn paint_top_teal_gradient(painter: &egui::Painter, rect: Rect) {
+    let top_y = rect.min.y + LayoutMetrics::HEADER_HEIGHT - 1.0;
+    let fade_bottom_y = (rect.min.y + rect.height() * 0.59).max(top_y + 1.0);
+    let fade_rect = Rect::from_min_max(
+        Pos2::new(rect.min.x, top_y),
+        Pos2::new(rect.max.x, fade_bottom_y),
+    );
+    let top_col = rgb(Palette::BG_WINDOW);
+    let bot_col = Color32::from_rgb(9, 9, 9);
+
+    let mut mesh = egui::Mesh::default();
+    let idx = mesh.vertices.len() as u32;
+    mesh.colored_vertex(fade_rect.left_top(), top_col);
+    mesh.colored_vertex(fade_rect.right_top(), top_col);
+    mesh.colored_vertex(fade_rect.right_bottom(), bot_col);
+    mesh.colored_vertex(fade_rect.left_bottom(), bot_col);
+    mesh.add_triangle(idx, idx + 1, idx + 2);
+    mesh.add_triangle(idx, idx + 2, idx + 3);
+    painter.add(egui::Shape::mesh(mesh));
 }
 
 /// Adds invisible edge and corner resize zones for the frameless desktop window.
