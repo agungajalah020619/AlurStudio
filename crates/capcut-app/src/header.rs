@@ -198,7 +198,9 @@ fn render_right_cluster(
             }
         }
 
-        resp.on_hover_text(control.tooltip(is_maximized));
+        if resp.hovered() {
+            show_header_tooltip(ui, btn_rect, control.tooltip(is_maximized));
+        }
     }
 
     // Vertical divider dead-center in the 41pt gap between Settings and Minimize centers.
@@ -248,6 +250,35 @@ fn render_right_cluster(
             state.toggle_utility(action);
         }
 
-        resp.on_hover_text(action.label());
+        if resp.hovered() {
+            show_header_tooltip(ui, btn_rect, action.label());
+        }
     }
+}
+
+/// Renders a compact dark pill tooltip centered beneath the hovered header control.
+fn show_header_tooltip(ui: &egui::Ui, anchor_rect: Rect, text: &str) {
+    let tooltip_painter = ui.ctx().layer_painter(egui::LayerId::new(
+        egui::Order::Tooltip,
+        ui.scope_id().with("header_tooltip"),
+    ));
+    let galley = tooltip_painter.layout_no_wrap(
+        text.to_owned(),
+        FontId::proportional(11.5),
+        egui::Color32::from_rgb(230, 232, 235),
+    );
+    let pad = egui::vec2(7.0, 2.0);
+    let size = galley.size() + pad * 2.0;
+    let screen_max_x = ui.ctx().content_rect().max.x;
+    let x = (anchor_rect.center().x - size.x * 0.5)
+        .clamp(4.0, (screen_max_x - size.x - 4.0).max(4.0));
+    let y = anchor_rect.max.y + 8.0;
+    let pill_rect = Rect::from_min_size(Pos2::new(x, y), size);
+
+    tooltip_painter.rect_filled(
+        pill_rect,
+        CornerRadius::same(4),
+        egui::Color32::from_rgb(20, 20, 20),
+    );
+    tooltip_painter.galley(pill_rect.min + pad, galley, egui::Color32::WHITE);
 }
