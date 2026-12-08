@@ -250,10 +250,137 @@ fn render_right_cluster(
             state.toggle_utility(action);
         }
 
-        if resp.hovered() {
+        if action == HeaderUtilityAction::Settings && state.is_active(HeaderUtilityAction::Settings) {
+            show_settings_popup(ui, btn_rect, state);
+        }
+
+        if resp.hovered() && !state.is_active(action) {
             show_header_tooltip(ui, btn_rect, action.label());
         }
     }
+}
+
+/// Renders the CapCut-style Settings dropdown menu anchored below the Settings button.
+fn show_settings_popup(ui: &egui::Ui, anchor_rect: Rect, state: &mut HeaderState) {
+    let menu_width = 206.0;
+    let screen_max_x = ui.ctx().content_rect().max.x;
+    let x = (anchor_rect.left() - 22.0).clamp(8.0, (screen_max_x - menu_width - 10.0).max(8.0));
+    let y = anchor_rect.max.y + 8.0;
+
+    let area_resp = egui::Area::new(ui.scope_id().with("settings_dropdown_popup"))
+        .order(egui::Order::Foreground)
+        .fixed_pos(Pos2::new(x, y))
+        .show(ui.ctx(), |ui| {
+            let frame = egui::Frame::NONE
+                .fill(egui::Color32::from_rgb(35, 37, 39))
+                .stroke(Stroke::new(1.0, egui::Color32::from_rgb(50, 52, 54)))
+                .corner_radius(CornerRadius::same(8))
+                .inner_margin(egui::Margin::symmetric(6, 6))
+                .shadow(egui::Shadow {
+                    offset: [0, 6],
+                    blur: 16,
+                    spread: 0,
+                    color: egui::Color32::from_black_alpha(110),
+                });
+
+            frame.show(ui, |ui| {
+                ui.set_width(menu_width - 12.0);
+                ui.spacing_mut().item_spacing.y = 2.0;
+
+                let group1 = [
+                    ("Settings", false),
+                    ("Manage spaces", false),
+                    ("Billing", false),
+                    ("Redeem code or gift card", false),
+                ];
+                let group2 = [
+                    ("Trust Center", false),
+                    ("Terms and Policies", true),
+                    ("Third-party copyright", false),
+                    ("Environment Testing", false),
+                    ("Version (9.9.0)", false),
+                    ("Account", true),
+                ];
+
+                for (label, has_submenu) in group1 {
+                    if draw_popup_menu_row(ui, label, has_submenu).clicked() {
+                        state.active_utility = None;
+                    }
+                }
+
+                ui.add_space(3.0);
+                let (div_rect, _) = ui.allocate_exact_size(
+                    egui::vec2(ui.available_width(), 1.0),
+                    Sense::hover(),
+                );
+                ui.painter().line_segment(
+                    [
+                        Pos2::new(div_rect.left() + 4.0, div_rect.center().y),
+                        Pos2::new(div_rect.right() - 4.0, div_rect.center().y),
+                    ],
+                    Stroke::new(1.0, egui::Color32::from_rgb(52, 54, 56)),
+                );
+                ui.add_space(3.0);
+
+                for (label, has_submenu) in group2 {
+                    if draw_popup_menu_row(ui, label, has_submenu).clicked() {
+                        state.active_utility = None;
+                    }
+                }
+            });
+        });
+
+    let clicked_outside = ui.input(|i| {
+        i.pointer.primary_clicked()
+            && i.pointer
+                .interact_pos()
+                .is_some_and(|p| !area_resp.response.rect.contains(p) && !anchor_rect.contains(p))
+    });
+    if clicked_outside || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+        state.active_utility = None;
+    }
+}
+
+fn draw_popup_menu_row(ui: &mut egui::Ui, label: &str, has_submenu: bool) -> egui::Response {
+    let row_size = egui::vec2(ui.available_width(), 28.0);
+    let (rect, resp) = ui.allocate_exact_size(row_size, Sense::click());
+    if resp.hovered() {
+        ui.painter().rect_filled(
+            rect,
+            CornerRadius::same(5),
+            egui::Color32::from_rgb(48, 50, 53),
+        );
+    }
+
+    let text_color = if resp.hovered() {
+        egui::Color32::from_rgb(245, 246, 248)
+    } else {
+        egui::Color32::from_rgb(218, 221, 224)
+    };
+    let galley = ui.painter().layout_no_wrap(
+        label.to_owned(),
+        FontId::proportional(12.5),
+        text_color,
+    );
+    let text_y = rect.center().y - galley.size().y * 0.5;
+    ui.painter()
+        .galley(Pos2::new(rect.left() + 8.0, text_y), galley, text_color);
+
+    if has_submenu {
+        let cx = rect.right() - 10.0;
+        let cy = rect.center().y;
+        let chevron = Stroke::new(1.3, egui::Color32::from_rgb(175, 179, 184));
+        ui.painter().line_segment(
+            [Pos2::new(cx - 2.5, cy - 3.5), Pos2::new(cx + 1.5, cy)],
+            chevron,
+        );
+        ui.painter().line_segment(
+            [Pos2::new(cx + 1.5, cy), Pos2::new(cx - 2.5, cy + 3.5)],
+            chevron,
+        );
+    }
+
+    resp
 }
 
 /// Renders a compact dark pill tooltip centered beneath the hovered header control.
