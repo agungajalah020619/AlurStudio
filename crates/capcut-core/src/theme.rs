@@ -59,7 +59,7 @@ impl LayoutMetrics {
     pub const MIN_WINDOW_HEIGHT: f32 = 655.0;
 
     pub const WINDOW_CORNER_RADIUS: u8 = 10;
-    pub const HEADER_HEIGHT: f32 = 46.0;
+    pub const HEADER_HEIGHT: f32 = 41.0;
     pub const HEADER_HORIZONTAL_PADDING: f32 = 16.0;
     pub const BRAND_ICON_WIDTH: f32 = 18.0;
     pub const BRAND_ICON_HEIGHT: f32 = 17.0;
