@@ -55,8 +55,8 @@ pub struct LayoutMetrics;
 impl LayoutMetrics {
     pub const DEFAULT_WINDOW_WIDTH: f32 = 1170.0;
     pub const DEFAULT_WINDOW_HEIGHT: f32 = 655.0;
-    pub const MIN_WINDOW_WIDTH: f32 = 720.0;
-    pub const MIN_WINDOW_HEIGHT: f32 = 480.0;
+    pub const MIN_WINDOW_WIDTH: f32 = 1170.0;
+    pub const MIN_WINDOW_HEIGHT: f32 = 655.0;
 
     pub const WINDOW_CORNER_RADIUS: u8 = 10;
     pub const HEADER_HEIGHT: f32 = 46.0;
