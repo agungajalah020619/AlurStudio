@@ -264,7 +264,7 @@ fn render_right_cluster(
 fn show_settings_popup(ui: &egui::Ui, anchor_rect: Rect, state: &mut HeaderState) {
     let menu_width = 190.0;
     let screen_max_x = ui.ctx().content_rect().max.x;
-    let x = (anchor_rect.left() - 22.0).clamp(8.0, (screen_max_x - menu_width - 10.0).max(8.0));
+    let x = (anchor_rect.left() - 6.0).clamp(8.0, (screen_max_x - menu_width - 10.0).max(8.0));
     let y = anchor_rect.max.y + 5.0;
 
     let area_resp = egui::Area::new(ui.scope_id().with("settings_dropdown_popup"))
