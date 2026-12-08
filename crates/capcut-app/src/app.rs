@@ -157,8 +157,8 @@ fn configure_windows_surface(app_title: &str) {
     const DWMWCP_ROUND: u32 = 2;
     // Win32 COLORREF is 0x00BBGGRR: #00191D => R=0x00, G=0x19, B=0x1D.
     const BG_COLORREF: u32 = 0x001D_1900;
-    // #37383A => R=0x37, G=0x38, B=0x3A.
-    const BORDER_COLORREF: u32 = 0x003A_3837;
+    // RGB(53, 55, 58) => Win32 COLORREF is 0x00BBGGRR = 0x003A_3735.
+    const BORDER_COLORREF: u32 = 0x003A_3735;
 
     // SAFETY: `hwnd` is a valid top-level window handle; GDI/DWM handles are valid for process lifetime.
     unsafe {
@@ -193,38 +193,19 @@ impl eframe::App for AlurStudioApp {
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let is_maximized = ui.input(|i| i.viewport().maximized.unwrap_or(false));
-        let corner_radius = if is_maximized {
-            CornerRadius::ZERO
-        } else {
-            CornerRadius::same(LayoutMetrics::WINDOW_CORNER_RADIUS)
-        };
-        let border_stroke = if is_maximized {
-            Stroke::NONE
-        } else {
-            Stroke::new(1.0, rgb(Palette::WINDOW_BORDER))
-        };
-        let outer_margin = if is_maximized {
-            Margin::ZERO
-        } else {
-            Margin::same(1)
-        };
-
         let outer_rect = ui.max_rect();
 
+        // Windows 11 DWM handles the single 1px rounded outer border; keep inner frame borderless.
         let container_frame = Frame::new()
             .fill(Color32::from_rgb(9, 9, 9))
-            .corner_radius(corner_radius)
-            .stroke(border_stroke)
-            .inner_margin(outer_margin);
+            .corner_radius(CornerRadius::ZERO)
+            .stroke(Stroke::NONE)
+            .inner_margin(Margin::ZERO);
 
         egui::CentralPanel::default()
             .frame(container_frame)
             .show(ui, |ui| {
-                let inner_corner = if is_maximized {
-                    CornerRadius::ZERO
-                } else {
-                    CornerRadius::same(LayoutMetrics::WINDOW_CORNER_RADIUS.saturating_sub(1))
-                };
+                let inner_corner = CornerRadius::ZERO;
 
                 paint_top_teal_gradient(ui.painter(), ui.max_rect());
 
