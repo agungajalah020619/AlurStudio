@@ -92,10 +92,7 @@ fn main() -> eframe::Result {
         .with_title(APP_NAME)
         .with_app_id(APP_ID)
         .with_inner_size([win_w, win_h])
-        .with_min_inner_size([
-            LayoutMetrics::MIN_WINDOW_WIDTH,
-            LayoutMetrics::MIN_WINDOW_HEIGHT,
-        ])
+        .with_min_inner_size([win_w, win_h])
         .with_decorations(false)
         .with_transparent(true);
 
