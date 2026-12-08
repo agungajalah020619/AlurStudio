@@ -8,7 +8,7 @@ pub fn show_create_project_banner(ui: &mut egui::Ui) {
     let area = ui.available_rect_before_wrap();
     let left = area.min.x + 240.0;
     let right = (area.max.x - 28.0).max(left + 320.0);
-    let top = area.min.y + 14.0;
+    let top = area.min.y;
     let height = 144.0;
     let banner_rect = Rect::from_min_max(Pos2::new(left, top), Pos2::new(right, top + height));
 
