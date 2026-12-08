@@ -4,7 +4,7 @@ use eframe::egui::{
     Color32, CornerRadius, CursorIcon, FontFamily, FontId, Pos2, Rect, Sense, Stroke, Vec2,
 };
 
-use crate::app::BRAND_FONT_FAMILY;
+use crate::app::HERO_FONT_FAMILY;
 
 /// Renders CapCut's hero `+ Create project` banner in the main workspace area.
 pub fn show_create_project_banner(ui: &mut egui::Ui) {
@@ -26,14 +26,14 @@ pub fn show_create_project_banner(ui: &mut egui::Ui) {
 
     paint_rounded_cyan_banner(ui.painter(), banner_rect, 8.0, resp.hovered());
 
-    // Center lockup: dark tile with cyan `+` + Segoe UI Semibold "Create project"
-    let label_color = Color32::from_rgb(4, 17, 21);
+    // Center lockup: dark tile with cyan `+` + Inter SemiBold "Create project"
+    let label_color = Color32::from_rgb(1, 13, 13);
     let mut job = LayoutJob::single_section(
         "Create project".to_owned(),
         TextFormat {
-            font_id: FontId::new(24.0, FontFamily::Name(BRAND_FONT_FAMILY.into())),
+            font_id: FontId::new(23.0, FontFamily::Name(HERO_FONT_FAMILY.into())),
             color: label_color,
-            extra_letter_spacing: 0.90,
+            extra_letter_spacing: 0.45,
             ..Default::default()
         },
     );
@@ -62,7 +62,7 @@ pub fn show_create_project_banner(ui: &mut egui::Ui) {
 
     let text_pos = Pos2::new(
         (box_rect.max.x + gap).round(),
-        (center_y - label_galley.size().y * 0.5 - 2.5).round(),
+        (center_y - label_galley.size().y * 0.5 - 1.5).round(),
     );
     ui.painter().galley(text_pos, label_galley, label_color);
 }
