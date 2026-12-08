@@ -1,0 +1,180 @@
+use capcut_core::header::HeaderState;
+use capcut_core::theme::{LayoutMetrics, Palette, Rgb};
+use eframe::egui::{
+    self, Color32, CornerRadius, CursorIcon, Frame, Margin, Pos2, Rect, ResizeDirection, Sense,
+    Stroke, ViewportCommand,
+};
+
+use crate::header;
+
+/// Converts a framework-agnostic RGB token into an opaque `egui::Color32`.
+pub const fn rgb(color: Rgb) -> Color32 {
+    Color32::from_rgb(color.r, color.g, color.b)
+}
+
+/// Top-level Rust + egui application state for CapCut Desktop.
+pub struct CapCutApp {
+    header_state: HeaderState,
+}
+
+impl CapCutApp {
+    /// Initializes dark theme visuals and initial desktop shell state.
+    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        let mut visuals = egui::Visuals::dark();
+        visuals.window_fill = rgb(Palette::BG_WINDOW);
+        visuals.panel_fill = rgb(Palette::BG_WINDOW);
+        visuals.extreme_bg_color = rgb(Palette::BG_WINDOW);
+        visuals.override_text_color = Some(rgb(Palette::TEXT_PRIMARY));
+        cc.egui_ctx.set_visuals(visuals);
+
+        Self {
+            header_state: HeaderState::default(),
+        }
+    }
+}
+
+impl eframe::App for CapCutApp {
+    fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
+        egui::Rgba::TRANSPARENT.to_array()
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let is_maximized = ui.input(|i| i.viewport().maximized.unwrap_or(false));
+        let corner_radius = if is_maximized {
+            CornerRadius::ZERO
+        } else {
+            CornerRadius::same(LayoutMetrics::WINDOW_CORNER_RADIUS)
+        };
+        let border_stroke = if is_maximized {
+            Stroke::NONE
+        } else {
+            Stroke::new(1.0, rgb(Palette::WINDOW_BORDER))
+        };
+        let outer_margin = if is_maximized {
+            Margin::ZERO
+        } else {
+            Margin::same(1)
+        };
+
+        let outer_rect = ui.max_rect();
+
+        let container_frame = Frame::new()
+            .fill(rgb(Palette::BG_WINDOW))
+            .corner_radius(corner_radius)
+            .stroke(border_stroke)
+            .inner_margin(outer_margin);
+
+        egui::CentralPanel::default()
+            .frame(container_frame)
+            .show(ui, |ui| {
+                let inner_corner = if is_maximized {
+                    CornerRadius::ZERO
+                } else {
+                    CornerRadius::same(LayoutMetrics::WINDOW_CORNER_RADIUS.saturating_sub(1))
+                };
+
+                // Custom CapCut top bar (brand mark on the left, utility & window controls on the right).
+                header::show(ui, &mut self.header_state, is_maximized, inner_corner);
+
+                // Central workspace intentionally kept clean and empty for Phase 1.
+                egui::CentralPanel::default()
+                    .frame(Frame::NONE)
+                    .show(ui, |_ui| {});
+            });
+
+        if !is_maximized {
+            handle_window_resize_edges(ui, outer_rect);
+        }
+    }
+}
+
+/// Adds invisible edge and corner resize zones for the frameless desktop window.
+fn handle_window_resize_edges(ui: &mut egui::Ui, rect: Rect) {
+    let edge = LayoutMetrics::RESIZE_BORDER_WIDTH;
+    let corner = edge * 2.0;
+
+    let zones: [(&str, Rect, ResizeDirection, CursorIcon); 8] = [
+        (
+            "resize_nw",
+            Rect::from_min_max(rect.min, Pos2::new(rect.min.x + corner, rect.min.y + edge)),
+            ResizeDirection::NorthWest,
+            CursorIcon::ResizeNorthWest,
+        ),
+        (
+            "resize_ne",
+            Rect::from_min_max(
+                Pos2::new(rect.max.x - edge, rect.min.y),
+                Pos2::new(rect.max.x, rect.min.y + edge),
+            ),
+            ResizeDirection::NorthEast,
+            CursorIcon::ResizeNorthEast,
+        ),
+        (
+            "resize_sw",
+            Rect::from_min_max(
+                Pos2::new(rect.min.x, rect.max.y - corner),
+                Pos2::new(rect.min.x + corner, rect.max.y),
+            ),
+            ResizeDirection::SouthWest,
+            CursorIcon::ResizeSouthWest,
+        ),
+        (
+            "resize_se",
+            Rect::from_min_max(
+                Pos2::new(rect.max.x - corner, rect.max.y - corner),
+                rect.max,
+            ),
+            ResizeDirection::SouthEast,
+            CursorIcon::ResizeSouthEast,
+        ),
+        (
+            "resize_n",
+            Rect::from_min_max(
+                Pos2::new(rect.min.x + corner, rect.min.y),
+                Pos2::new(rect.max.x - edge, rect.min.y + 3.0),
+            ),
+            ResizeDirection::North,
+            CursorIcon::ResizeNorth,
+        ),
+        (
+            "resize_s",
+            Rect::from_min_max(
+                Pos2::new(rect.min.x + corner, rect.max.y - edge),
+                Pos2::new(rect.max.x - corner, rect.max.y),
+            ),
+            ResizeDirection::South,
+            CursorIcon::ResizeSouth,
+        ),
+        (
+            "resize_w",
+            Rect::from_min_max(
+                Pos2::new(rect.min.x, rect.min.y + edge),
+                Pos2::new(rect.min.x + edge, rect.max.y - corner),
+            ),
+            ResizeDirection::West,
+            CursorIcon::ResizeHorizontal,
+        ),
+        (
+            "resize_e",
+            Rect::from_min_max(
+                Pos2::new(rect.max.x - edge, rect.min.y + edge),
+                Pos2::new(rect.max.x, rect.max.y - corner),
+            ),
+            ResizeDirection::East,
+            CursorIcon::ResizeHorizontal,
+        ),
+    ];
+
+    for (id_name, zone_rect, direction, cursor) in zones {
+        if !zone_rect.is_positive() {
+            continue;
+        }
+        let response = ui.interact(zone_rect, ui.scope_id().with(id_name), Sense::drag());
+        if response.hovered() {
+            ui.ctx().set_cursor_icon(cursor);
+        }
+        if response.drag_started_by(egui::PointerButton::Primary) {
+            ui.send_viewport_cmd(ViewportCommand::BeginResize(direction));
+        }
+    }
+}

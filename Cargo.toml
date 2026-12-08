@@ -1,0 +1,13 @@
+[workspace]
+members = [
+    "crates/capcut-core",
+    "crates/capcut-app",
+]
+default-members = ["crates/capcut-app"]
+resolver = "2"
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+authors = ["Doa Ibu <132527762+doaibu0000000@users.noreply.github.com>"]
