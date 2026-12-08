@@ -64,7 +64,7 @@ impl LayoutMetrics {
     pub const BRAND_ICON_WIDTH: f32 = 15.0;
     pub const BRAND_ICON_HEIGHT: f32 = 14.0;
     pub const BRAND_ICON_GAP: f32 = 6.0;
-    pub const BRAND_FONT_SIZE: f32 = 14.5;
+    pub const BRAND_FONT_SIZE: f32 = 13.0;
     pub const UTILITY_BUTTON_SIZE: f32 = 28.0;
     pub const UTILITY_ICON_SPACING: f32 = 8.0;
     pub const WINDOW_CONTROL_WIDTH: f32 = 36.0;
