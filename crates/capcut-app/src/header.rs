@@ -429,16 +429,57 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                 ui.vertical_centered(|ui| {
                     let (box_rect, _) =
                         ui.allocate_exact_size(egui::vec2(58.0, 58.0), Sense::hover());
-                    ui.painter().rect(
+                    ui.painter().rect_filled(
                         box_rect,
                         CornerRadius::same(8),
                         egui::Color32::from_rgb(44, 46, 49),
-                        Stroke::new(1.0, egui::Color32::from_rgb(82, 85, 90)),
-                        egui::StrokeKind::Inside,
                     );
-                    // Simple cloud silhouette inside the placeholder box
+                    let dash_col = egui::Color32::from_rgb(122, 125, 130);
+                    let dash_stroke = Stroke::new(1.2, dash_col);
+                    // Dotted/dashed border along the four edges of the placeholder box
+                    let mut p = box_rect.left() + 6.0;
+                    while p < box_rect.right() - 6.0 {
+                        let p2 = (p + 2.2).min(box_rect.right() - 6.0);
+                        ui.painter().line_segment(
+                            [Pos2::new(p, box_rect.top()), Pos2::new(p2, box_rect.top())],
+                            dash_stroke,
+                        );
+                        ui.painter().line_segment(
+                            [Pos2::new(p, box_rect.bottom()), Pos2::new(p2, box_rect.bottom())],
+                            dash_stroke,
+                        );
+                        p += 5.0;
+                    }
+                    let mut q = box_rect.top() + 6.0;
+                    while q < box_rect.bottom() - 6.0 {
+                        let q2 = (q + 2.2).min(box_rect.bottom() - 6.0);
+                        ui.painter().line_segment(
+                            [Pos2::new(box_rect.left(), q), Pos2::new(box_rect.left(), q2)],
+                            dash_stroke,
+                        );
+                        ui.painter().line_segment(
+                            [Pos2::new(box_rect.right(), q), Pos2::new(box_rect.right(), q2)],
+                            dash_stroke,
+                        );
+                        q += 5.0;
+                    }
+                    // Three tiny sparkle ticks at top-right corner
+                    let tr = box_rect.right_top();
+                    ui.painter().line_segment(
+                        [tr + egui::vec2(-2.0, -5.0), tr + egui::vec2(-2.0, -9.0)],
+                        dash_stroke,
+                    );
+                    ui.painter().line_segment(
+                        [tr + egui::vec2(3.0, -3.0), tr + egui::vec2(6.0, -6.0)],
+                        dash_stroke,
+                    );
+                    ui.painter().line_segment(
+                        [tr + egui::vec2(5.0, 2.0), tr + egui::vec2(9.0, 2.0)],
+                        dash_stroke,
+                    );
+                    // Cloud silhouette inside the placeholder box
                     let c = box_rect.center() + egui::vec2(0.0, 2.0);
-                    let cloud_col = egui::Color32::from_rgb(112, 115, 120);
+                    let cloud_col = egui::Color32::from_rgb(108, 111, 116);
                     ui.painter().circle_filled(c + egui::vec2(-6.0, 2.0), 6.0, cloud_col);
                     ui.painter().circle_filled(c + egui::vec2(6.0, 2.0), 5.5, cloud_col);
                     ui.painter().circle_filled(c + egui::vec2(0.0, -3.5), 7.5, cloud_col);
