@@ -470,7 +470,7 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                             include_bytes!("../assets/share-empty-cloud.png"),
                         );
                         if let Some(tex) = tex {
-                            let img_size = egui::vec2(72.0, 70.0);
+                            let img_size = egui::vec2(86.0, 83.0);
                             let (img_rect, _) = ui.allocate_exact_size(img_size, Sense::hover());
                             ui.painter().image(
                                 tex.id(),
