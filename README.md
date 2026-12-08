@@ -9,9 +9,9 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Rust-Edition%202024-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust" />
-  <img src="https://img.shields.io/badge/UI-egui%200.38-2B7DE9?style=flat-square" alt="egui" />
-  <img src="https://img.shields.io/badge/Renderer-wgpu-4B32C3?style=flat-square" alt="wgpu" />
+  <img src="docs/badges/rust.svg" alt="Rust Edition 2024" />
+  <img src="docs/badges/egui.svg" alt="UI egui 0.38" />
+  <img src="docs/badges/wgpu.svg" alt="Renderer wgpu" />
 </p>
 
 ---
