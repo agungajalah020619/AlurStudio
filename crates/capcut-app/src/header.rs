@@ -269,266 +269,274 @@ fn render_right_cluster(
     }
 }
 
-/// Renders the centered Share history modal dialog when the Share icon is active.
+/// Renders the freely draggable Share history floating window when the Share icon is active.
 fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
-    let screen = ui.ctx().content_rect();
-    let backdrop_id = ui.scope_id().with("share_history_backdrop");
-    egui::Area::new(backdrop_id)
-        .order(egui::Order::Foreground)
-        .fixed_pos(screen.min)
-        .show(ui.ctx(), |ui| {
-            let (_, resp) = ui.allocate_exact_size(screen.size(), Sense::click());
-            if resp.clicked() {
-                state.active_utility = None;
-            }
-        });
-
-    let modal_w = (screen.width() - 64.0).clamp(360.0, 740.0);
-    let modal_h = (screen.height() - 64.0).clamp(320.0, 560.0);
-    let modal_pos = Pos2::new(
-        (screen.center().x - modal_w * 0.5).round(),
-        (screen.center().y - modal_h * 0.5).round(),
-    );
-
     let tab_id = ui.scope_id().with("share_history_tab");
     let mut active_tab: usize = ui
         .ctx()
         .data(|d| d.get_temp::<usize>(tab_id))
         .unwrap_or(0);
 
-    egui::Area::new(ui.scope_id().with("share_history_modal"))
-        .order(egui::Order::Foreground)
-        .fixed_pos(modal_pos)
-        .show(ui.ctx(), |ui| {
+    let viewport_id = egui::ViewportId::from_hash_of("share_history_window");
+    let builder = egui::ViewportBuilder::default()
+        .with_title("Share history")
+        .with_inner_size([874.0, 722.0])
+        .with_min_inner_size([640.0, 480.0])
+        .with_decorations(false)
+        .with_transparent(false);
+
+    let mut close_window = false;
+    ui.ctx()
+        .show_viewport_immediate(viewport_id, builder, |vui, _class| {
+            let full_rect = vui.max_rect();
             let frame = egui::Frame::NONE
-                .fill(egui::Color32::from_rgb(26, 26, 26))
-                .stroke(Stroke::new(1.0, egui::Color32::from_rgb(50, 52, 54)))
-                .corner_radius(CornerRadius::same(10))
-                .inner_margin(egui::Margin::symmetric(24, 18))
-                .shadow(egui::Shadow {
-                    offset: [0, 12],
-                    blur: 28,
-                    spread: 0,
-                    color: egui::Color32::from_black_alpha(150),
-                });
+                .fill(egui::Color32::from_rgb(18, 18, 18))
+                .stroke(Stroke::new(1.0, egui::Color32::from_rgb(48, 50, 52)))
+                .inner_margin(egui::Margin::symmetric(24, 18));
 
-            frame.show(ui, |ui| {
-                ui.set_width(modal_w - 48.0);
-                ui.set_height(modal_h - 36.0);
-
-                // Top-right close (X) row
-                ui.horizontal(|ui| {
-                    ui.add_space(ui.available_width() - 20.0);
-                    let (close_rect, close_resp) =
-                        ui.allocate_exact_size(egui::vec2(20.0, 20.0), Sense::click());
-                    let x_color = if close_resp.hovered() {
-                        egui::Color32::WHITE
-                    } else {
-                        egui::Color32::from_rgb(170, 174, 178)
-                    };
-                    let c = close_rect.center();
-                    let s = Stroke::new(1.3, x_color);
-                    ui.painter()
-                        .line_segment([Pos2::new(c.x - 4.5, c.y - 4.5), Pos2::new(c.x + 4.5, c.y + 4.5)], s);
-                    ui.painter()
-                        .line_segment([Pos2::new(c.x + 4.5, c.y - 4.5), Pos2::new(c.x - 4.5, c.y + 4.5)], s);
-                    if close_resp.clicked() {
-                        state.active_utility = None;
-                    }
-                });
-
-                // Title ("Share history") + "Share files" button
-                ui.horizontal(|ui| {
-                    let title = ui.painter().layout_no_wrap(
-                        "Share history".to_owned(),
-                        FontId::proportional(18.0),
-                        egui::Color32::from_rgb(240, 242, 245),
-                    );
-                    let (t_rect, _) = ui.allocate_exact_size(title.size(), Sense::hover());
-                    ui.painter().galley(
-                        Pos2::new(t_rect.min.x.round(), t_rect.min.y.round()),
-                        title,
-                        egui::Color32::WHITE,
-                    );
-
-                    ui.add_space((ui.available_width() - 104.0).max(0.0));
-                    let (btn_rect, btn_resp) =
-                        ui.allocate_exact_size(egui::vec2(104.0, 26.0), Sense::click());
-                    let btn_bg = if btn_resp.hovered() {
-                        egui::Color32::from_rgb(56, 58, 62)
-                    } else {
-                        egui::Color32::from_rgb(42, 44, 47)
-                    };
-                    ui.painter().rect(
-                        btn_rect,
-                        CornerRadius::same(6),
-                        btn_bg,
-                        Stroke::new(1.0, egui::Color32::from_rgb(66, 68, 72)),
-                        egui::StrokeKind::Inside,
-                    );
-                    let icon_col = egui::Color32::from_rgb(220, 223, 226);
-                    let ic = Pos2::new(btn_rect.left() + 15.0, btn_rect.center().y);
-                    let vid_rect = Rect::from_center_size(ic, egui::vec2(11.0, 8.5));
-                    ui.painter().rect_stroke(
-                        vid_rect,
-                        CornerRadius::same(2),
-                        Stroke::new(1.2, icon_col),
-                        egui::StrokeKind::Inside,
-                    );
-                    ui.painter().add(egui::Shape::convex_polygon(
-                        vec![
-                            Pos2::new(ic.x - 1.5, ic.y - 2.0),
-                            Pos2::new(ic.x + 2.0, ic.y),
-                            Pos2::new(ic.x - 1.5, ic.y + 2.0),
-                        ],
-                        icon_col,
-                        Stroke::NONE,
-                    ));
-                    let btn_galley = ui.painter().layout_no_wrap(
-                        "Share files".to_owned(),
-                        FontId::proportional(11.5),
-                        egui::Color32::from_rgb(230, 232, 235),
-                    );
-                    ui.painter().galley(
-                        Pos2::new(
-                            (btn_rect.left() + 26.0).round(),
-                            (btn_rect.center().y - btn_galley.size().y * 0.5).round(),
-                        ),
-                        btn_galley,
-                        egui::Color32::WHITE,
-                    );
-                });
-
-                ui.add_space(14.0);
-
-                // Tabs ("Shared with you", "Shared by you") + "Sort"
-                ui.horizontal(|ui| {
-                    for (idx, label) in ["Shared with you", "Shared by you"].iter().enumerate() {
-                        let is_sel = active_tab == idx;
-                        let color = if is_sel {
-                            egui::Color32::from_rgb(240, 242, 245)
-                        } else {
-                            egui::Color32::from_rgb(145, 148, 152)
-                        };
-                        let g = ui.painter().layout_no_wrap(
-                            (*label).to_owned(),
-                            FontId::proportional(12.0),
-                            color,
-                        );
-                        let (r, resp) = ui.allocate_exact_size(g.size(), Sense::click());
-                        ui.painter()
-                            .galley(Pos2::new(r.min.x.round(), r.min.y.round()), g, color);
-                        if resp.clicked() {
-                            active_tab = idx;
-                            ui.ctx().data_mut(|d| d.insert_temp(tab_id, active_tab));
+            egui::CentralPanel::default()
+                .frame(frame)
+                .show(vui, |ui| {
+                    // Top-right close (X) row + draggable title strip
+                    ui.horizontal(|ui| {
+                        let drag_w = (ui.available_width() - 24.0).max(40.0);
+                        let (_, drag_resp) =
+                            ui.allocate_exact_size(egui::vec2(drag_w, 20.0), Sense::click_and_drag());
+                        if drag_resp.drag_started_by(egui::PointerButton::Primary) {
+                            ui.send_viewport_cmd(ViewportCommand::StartDrag);
                         }
-                        ui.add_space(18.0);
-                    }
 
-                    ui.add_space((ui.available_width() - 52.0).max(0.0));
-                    let sort_color = egui::Color32::from_rgb(210, 213, 217);
-                    let sg = ui.painter().layout_no_wrap(
-                        "Sort".to_owned(),
-                        FontId::proportional(11.5),
-                        sort_color,
-                    );
-                    let (sr, _) = ui.allocate_exact_size(sg.size(), Sense::hover());
-                    ui.painter()
-                        .galley(Pos2::new(sr.min.x.round(), sr.min.y.round()), sg, sort_color);
-                    ui.add_space(6.0);
-                    let (si_rect, _) =
-                        ui.allocate_exact_size(egui::vec2(14.0, 14.0), Sense::hover());
-                    let sc = si_rect.center();
-                    let s_stroke = Stroke::new(1.2, sort_color);
-                    // Three horizontal bars on the left
-                    for dy in [-3.5, 0.0, 3.5] {
+                        let (close_rect, close_resp) =
+                            ui.allocate_exact_size(egui::vec2(20.0, 20.0), Sense::click());
+                        let x_color = if close_resp.hovered() {
+                            egui::Color32::WHITE
+                        } else {
+                            egui::Color32::from_rgb(170, 174, 178)
+                        };
+                        let c = close_rect.center();
+                        let s = Stroke::new(1.3, x_color);
                         ui.painter().line_segment(
-                            [Pos2::new(sc.x - 5.5, sc.y + dy), Pos2::new(sc.x - 0.5, sc.y + dy)],
-                            s_stroke,
+                            [Pos2::new(c.x - 4.5, c.y - 4.5), Pos2::new(c.x + 4.5, c.y + 4.5)],
+                            s,
                         );
-                    }
-                    // Downward arrow on the right
-                    ui.painter().line_segment(
-                        [Pos2::new(sc.x + 3.0, sc.y - 4.0), Pos2::new(sc.x + 3.0, sc.y + 4.0)],
-                        s_stroke,
-                    );
-                    ui.painter().line_segment(
-                        [Pos2::new(sc.x + 0.8, sc.y + 1.8), Pos2::new(sc.x + 3.0, sc.y + 4.0)],
-                        s_stroke,
-                    );
-                    ui.painter().line_segment(
-                        [Pos2::new(sc.x + 5.2, sc.y + 1.8), Pos2::new(sc.x + 3.0, sc.y + 4.0)],
-                        s_stroke,
-                    );
-                });
+                        ui.painter().line_segment(
+                            [Pos2::new(c.x + 4.5, c.y - 4.5), Pos2::new(c.x - 4.5, c.y + 4.5)],
+                            s,
+                        );
+                        if close_resp.clicked() {
+                            close_window = true;
+                        }
+                    });
 
-                // Centered empty state
-                let rem_h = ui.available_height();
-                ui.add_space((rem_h * 0.36).max(20.0));
-                ui.vertical_centered(|ui| {
-                    let (box_rect, _) =
-                        ui.allocate_exact_size(egui::vec2(60.0, 60.0), Sense::hover());
-                    ui.painter().rect_filled(
-                        box_rect,
-                        CornerRadius::same(8),
-                        egui::Color32::from_rgb(52, 54, 59),
-                    );
-                    let dot_col = egui::Color32::from_rgb(168, 173, 182);
-                    let box_outline = rounded_rect_points(box_rect, 8.0);
-                    draw_dotted_closed_path(ui.painter(), &box_outline, 3.2, 0.85, dot_col);
+                    // Title ("Share history") + "Share files" button
+                    ui.horizontal(|ui| {
+                        let title = ui.painter().layout_no_wrap(
+                            "Share history".to_owned(),
+                            FontId::proportional(18.0),
+                            egui::Color32::from_rgb(240, 242, 245),
+                        );
+                        let (t_rect, t_resp) =
+                            ui.allocate_exact_size(title.size(), Sense::click_and_drag());
+                        if t_resp.drag_started_by(egui::PointerButton::Primary) {
+                            ui.send_viewport_cmd(ViewportCommand::StartDrag);
+                        }
+                        ui.painter().galley(
+                            Pos2::new(t_rect.min.x.round(), t_rect.min.y.round()),
+                            title,
+                            egui::Color32::WHITE,
+                        );
 
-                    // Three tiny sparkle ticks outside the top-right corner
-                    let tr = box_rect.right_top();
-                    let tick_stroke = Stroke::new(1.2, dot_col);
-                    ui.painter().line_segment(
-                        [tr + egui::vec2(-3.0, -4.5), tr + egui::vec2(-3.0, -8.0)],
-                        tick_stroke,
-                    );
-                    ui.painter().line_segment(
-                        [tr + egui::vec2(2.0, -2.5), tr + egui::vec2(5.0, -5.5)],
-                        tick_stroke,
-                    );
-                    ui.painter().line_segment(
-                        [tr + egui::vec2(4.0, 2.5), tr + egui::vec2(7.5, 2.5)],
-                        tick_stroke,
-                    );
+                        let spacer_w = (ui.available_width() - 104.0).max(0.0);
+                        let (_, spacer_resp) =
+                            ui.allocate_exact_size(egui::vec2(spacer_w, 26.0), Sense::click_and_drag());
+                        if spacer_resp.drag_started_by(egui::PointerButton::Primary) {
+                            ui.send_viewport_cmd(ViewportCommand::StartDrag);
+                        }
 
-                    // Cloud silhouette with solid fill + continuous dotted outline
-                    let c = box_rect.center() + egui::vec2(0.0, 1.5);
-                    let cloud_col = egui::Color32::from_rgb(102, 104, 112);
-                    ui.painter().circle_filled(c + egui::vec2(-7.0, 2.5), 6.2, cloud_col);
-                    ui.painter().circle_filled(c + egui::vec2(7.0, 2.5), 6.0, cloud_col);
-                    ui.painter().circle_filled(c + egui::vec2(0.0, -3.5), 7.8, cloud_col);
-                    ui.painter().rect_filled(
-                        Rect::from_min_max(c + egui::vec2(-7.0, 1.0), c + egui::vec2(7.0, 8.7)),
-                        CornerRadius::ZERO,
-                        cloud_col,
-                    );
-                    let cloud_outline = cloud_outline_points(c);
-                    draw_dotted_closed_path(ui.painter(), &cloud_outline, 2.8, 0.78, dot_col);
+                        let (btn_rect, btn_resp) =
+                            ui.allocate_exact_size(egui::vec2(104.0, 26.0), Sense::click());
+                        let btn_bg = if btn_resp.hovered() {
+                            egui::Color32::from_rgb(56, 58, 62)
+                        } else {
+                            egui::Color32::from_rgb(42, 44, 47)
+                        };
+                        ui.painter().rect(
+                            btn_rect,
+                            CornerRadius::same(6),
+                            btn_bg,
+                            Stroke::new(1.0, egui::Color32::from_rgb(66, 68, 72)),
+                            egui::StrokeKind::Inside,
+                        );
+                        let icon_col = egui::Color32::from_rgb(220, 223, 226);
+                        let ic = Pos2::new(btn_rect.left() + 15.0, btn_rect.center().y);
+                        let vid_rect = Rect::from_center_size(ic, egui::vec2(11.0, 8.5));
+                        ui.painter().rect_stroke(
+                            vid_rect,
+                            CornerRadius::same(2),
+                            Stroke::new(1.2, icon_col),
+                            egui::StrokeKind::Inside,
+                        );
+                        ui.painter().add(egui::Shape::convex_polygon(
+                            vec![
+                                Pos2::new(ic.x - 1.5, ic.y - 2.0),
+                                Pos2::new(ic.x + 2.0, ic.y),
+                                Pos2::new(ic.x - 1.5, ic.y + 2.0),
+                            ],
+                            icon_col,
+                            Stroke::NONE,
+                        ));
+                        let btn_galley = ui.painter().layout_no_wrap(
+                            "Share files".to_owned(),
+                            FontId::proportional(11.5),
+                            egui::Color32::from_rgb(230, 232, 235),
+                        );
+                        ui.painter().galley(
+                            Pos2::new(
+                                (btn_rect.left() + 26.0).round(),
+                                (btn_rect.center().y - btn_galley.size().y * 0.5).round(),
+                            ),
+                            btn_galley,
+                            egui::Color32::WHITE,
+                        );
+                    });
 
                     ui.add_space(14.0);
-                    let msg = if active_tab == 0 {
-                        "Videos shared with you will appear here."
-                    } else {
-                        "Videos shared by you will appear here."
-                    };
-                    let eg = ui.painter().layout_no_wrap(
-                        msg.to_owned(),
-                        FontId::proportional(12.0),
-                        egui::Color32::from_rgb(148, 151, 156),
-                    );
-                    let (er, _) = ui.allocate_exact_size(eg.size(), Sense::hover());
-                    ui.painter().galley(
-                        Pos2::new(er.min.x.round(), er.min.y.round()),
-                        eg,
-                        egui::Color32::WHITE,
-                    );
+
+                    // Tabs ("Shared with you", "Shared by you") + "Sort"
+                    ui.horizontal(|ui| {
+                        for (idx, label) in ["Shared with you", "Shared by you"].iter().enumerate() {
+                            let is_sel = active_tab == idx;
+                            let color = if is_sel {
+                                egui::Color32::from_rgb(240, 242, 245)
+                            } else {
+                                egui::Color32::from_rgb(145, 148, 152)
+                            };
+                            let g = ui.painter().layout_no_wrap(
+                                (*label).to_owned(),
+                                FontId::proportional(12.0),
+                                color,
+                            );
+                            let (r, resp) = ui.allocate_exact_size(g.size(), Sense::click());
+                            ui.painter()
+                                .galley(Pos2::new(r.min.x.round(), r.min.y.round()), g, color);
+                            if resp.clicked() {
+                                active_tab = idx;
+                                ui.ctx().data_mut(|d| d.insert_temp(tab_id, active_tab));
+                            }
+                            ui.add_space(18.0);
+                        }
+
+                        ui.add_space((ui.available_width() - 52.0).max(0.0));
+                        let sort_color = egui::Color32::from_rgb(210, 213, 217);
+                        let sg = ui.painter().layout_no_wrap(
+                            "Sort".to_owned(),
+                            FontId::proportional(11.5),
+                            sort_color,
+                        );
+                        let (sr, _) = ui.allocate_exact_size(sg.size(), Sense::hover());
+                        ui.painter()
+                            .galley(Pos2::new(sr.min.x.round(), sr.min.y.round()), sg, sort_color);
+                        ui.add_space(6.0);
+                        let (si_rect, _) =
+                            ui.allocate_exact_size(egui::vec2(14.0, 14.0), Sense::hover());
+                        let sc = si_rect.center();
+                        let s_stroke = Stroke::new(1.2, sort_color);
+                        for dy in [-3.5, 0.0, 3.5] {
+                            ui.painter().line_segment(
+                                [
+                                    Pos2::new(sc.x - 5.5, sc.y + dy),
+                                    Pos2::new(sc.x - 0.5, sc.y + dy),
+                                ],
+                                s_stroke,
+                            );
+                        }
+                        ui.painter().line_segment(
+                            [Pos2::new(sc.x + 3.0, sc.y - 4.0), Pos2::new(sc.x + 3.0, sc.y + 4.0)],
+                            s_stroke,
+                        );
+                        ui.painter().line_segment(
+                            [Pos2::new(sc.x + 0.8, sc.y + 1.8), Pos2::new(sc.x + 3.0, sc.y + 4.0)],
+                            s_stroke,
+                        );
+                        ui.painter().line_segment(
+                            [Pos2::new(sc.x + 5.2, sc.y + 1.8), Pos2::new(sc.x + 3.0, sc.y + 4.0)],
+                            s_stroke,
+                        );
+                    });
+
+                    // Centered empty state
+                    let rem_h = ui.available_height();
+                    ui.add_space((rem_h * 0.36).max(20.0));
+                    ui.vertical_centered(|ui| {
+                        let (box_rect, _) =
+                            ui.allocate_exact_size(egui::vec2(60.0, 60.0), Sense::hover());
+                        ui.painter().rect_filled(
+                            box_rect,
+                            CornerRadius::same(8),
+                            egui::Color32::from_rgb(52, 54, 59),
+                        );
+                        let dot_col = egui::Color32::from_rgb(168, 173, 182);
+                        let box_outline = rounded_rect_points(box_rect, 8.0);
+                        draw_dotted_closed_path(ui.painter(), &box_outline, 3.2, 0.85, dot_col);
+
+                        let tr = box_rect.right_top();
+                        let tick_stroke = Stroke::new(1.2, dot_col);
+                        ui.painter().line_segment(
+                            [tr + egui::vec2(-3.0, -4.5), tr + egui::vec2(-3.0, -8.0)],
+                            tick_stroke,
+                        );
+                        ui.painter().line_segment(
+                            [tr + egui::vec2(2.0, -2.5), tr + egui::vec2(5.0, -5.5)],
+                            tick_stroke,
+                        );
+                        ui.painter().line_segment(
+                            [tr + egui::vec2(4.0, 2.5), tr + egui::vec2(7.5, 2.5)],
+                            tick_stroke,
+                        );
+
+                        let c = box_rect.center() + egui::vec2(0.0, 1.5);
+                        let cloud_col = egui::Color32::from_rgb(102, 104, 112);
+                        ui.painter()
+                            .circle_filled(c + egui::vec2(-7.0, 2.5), 6.2, cloud_col);
+                        ui.painter()
+                            .circle_filled(c + egui::vec2(7.0, 2.5), 6.0, cloud_col);
+                        ui.painter()
+                            .circle_filled(c + egui::vec2(0.0, -3.5), 7.8, cloud_col);
+                        ui.painter().rect_filled(
+                            Rect::from_min_max(c + egui::vec2(-7.0, 1.0), c + egui::vec2(7.0, 8.7)),
+                            CornerRadius::ZERO,
+                            cloud_col,
+                        );
+                        let cloud_outline = cloud_outline_points(c);
+                        draw_dotted_closed_path(ui.painter(), &cloud_outline, 2.8, 0.78, dot_col);
+
+                        ui.add_space(14.0);
+                        let msg = if active_tab == 0 {
+                            "Videos shared with you will appear here."
+                        } else {
+                            "Videos shared by you will appear here."
+                        };
+                        let eg = ui.painter().layout_no_wrap(
+                            msg.to_owned(),
+                            FontId::proportional(12.0),
+                            egui::Color32::from_rgb(148, 151, 156),
+                        );
+                        let (er, _) = ui.allocate_exact_size(eg.size(), Sense::hover());
+                        ui.painter().galley(
+                            Pos2::new(er.min.x.round(), er.min.y.round()),
+                            eg,
+                            egui::Color32::WHITE,
+                        );
+                    });
                 });
-            });
+
+            let _ = full_rect;
+            if vui.input(|i| i.viewport().close_requested() || i.key_pressed(egui::Key::Escape)) {
+                close_window = true;
+            }
         });
 
-    if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+    if close_window || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
         state.active_utility = None;
     }
 }
