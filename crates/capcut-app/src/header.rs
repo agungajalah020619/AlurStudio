@@ -272,7 +272,7 @@ fn show_header_tooltip(ui: &egui::Ui, anchor_rect: Rect, text: &str) {
     let screen_max_x = ui.ctx().content_rect().max.x;
     let x = (anchor_rect.center().x - size.x * 0.5)
         .clamp(4.0, (screen_max_x - size.x - 4.0).max(4.0));
-    let y = anchor_rect.max.y + 6.0;
+    let y = anchor_rect.max.y - 2.0;
     let pill_rect = Rect::from_min_size(Pos2::new(x, y), size);
 
     tooltip_painter.rect_filled(
