@@ -4,4 +4,5 @@
 *.toml text eol=lf
 *.md text eol=lf
 *.png binary
+docs/badges/*.svg text eol=lf linguist-vendored=true
 Cargo.lock text eol=lf linguist-generated=true
