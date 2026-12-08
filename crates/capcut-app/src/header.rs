@@ -293,12 +293,13 @@ fn show_settings_popup(ui: &egui::Ui, anchor_rect: Rect, state: &mut HeaderState
                     ("Billing", false),
                     ("Redeem code or gift card", false),
                 ];
+                let version_label = format!("Version ({})", env!("CARGO_PKG_VERSION"));
                 let group2 = [
                     ("Trust Center", false),
                     ("Terms and Policies", true),
                     ("Third-party copyright", false),
                     ("Environment Testing", false),
-                    ("Version (9.9.0)", false),
+                    (version_label.as_str(), false),
                     ("Account", true),
                 ];
 
