@@ -57,9 +57,9 @@ impl LayoutMetrics {
     pub const WINDOW_CORNER_RADIUS: u8 = 10;
     pub const HEADER_HEIGHT: f32 = 38.0;
     pub const HEADER_HORIZONTAL_PADDING: f32 = 16.0;
-    pub const BRAND_ICON_WIDTH: f32 = 16.0;
-    pub const BRAND_ICON_HEIGHT: f32 = 12.5;
-    pub const BRAND_ICON_GAP: f32 = 5.0;
+    pub const BRAND_ICON_WIDTH: f32 = 15.0;
+    pub const BRAND_ICON_HEIGHT: f32 = 14.0;
+    pub const BRAND_ICON_GAP: f32 = 6.0;
     pub const BRAND_FONT_SIZE: f32 = 14.5;
     pub const UTILITY_BUTTON_SIZE: f32 = 26.0;
     pub const UTILITY_ICON_SPACING: f32 = 4.0;
