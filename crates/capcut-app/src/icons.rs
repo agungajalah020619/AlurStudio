@@ -139,19 +139,19 @@ fn draw_feedback_icon(painter: &Painter, center: Pos2, color: Color32) {
     painter.rect_filled(dot, CornerRadius::ZERO, color);
 }
 
-/// Smooth 14×14 pointy-top hexagon nut with thick outer ring and compact center hole.
+/// Smooth 14×14 pointy-top hexagon nut with crisp walls and compact inner ring.
 fn draw_settings_icon(painter: &Painter, center: Pos2, color: Color32) {
     let vertices = vec![
-        center + Vec2::new(0.0, -5.8),
-        center + Vec2::new(5.4, -2.8),
-        center + Vec2::new(5.4, 2.8),
-        center + Vec2::new(0.0, 5.8),
-        center + Vec2::new(-5.4, 2.8),
-        center + Vec2::new(-5.4, -2.8),
+        center + Vec2::new(0.0, -6.1),
+        center + Vec2::new(5.5, -3.0),
+        center + Vec2::new(5.5, 3.0),
+        center + Vec2::new(0.0, 6.1),
+        center + Vec2::new(-5.5, 3.0),
+        center + Vec2::new(-5.5, -3.0),
     ];
 
-    painter.add(Shape::closed_line(vertices, Stroke::new(1.55, color)));
-    painter.circle_stroke(center, 1.5, Stroke::new(1.45, color));
+    painter.add(Shape::closed_line(vertices, Stroke::new(1.6, color)));
+    painter.circle_stroke(center, 1.25, Stroke::new(1.4, color));
 }
 
 /// Draws Windows-style vector minimize, maximize/restore, or close glyphs (`10×10` bounds).
