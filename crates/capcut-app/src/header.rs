@@ -89,8 +89,8 @@ pub fn show(
                 LayoutMetrics::BRAND_ICON_HEIGHT,
             );
             let logo_pos = Pos2::new(
-                full_rect.min.x + LayoutMetrics::HEADER_HORIZONTAL_PADDING,
-                full_rect.center().y - logo_size.y * 0.5,
+                (full_rect.min.x + LayoutMetrics::HEADER_HORIZONTAL_PADDING).round(),
+                (full_rect.center().y - logo_size.y * 0.5).round(),
             );
             let logo_rect = Rect::from_min_size(logo_pos, logo_size);
             let brand_color = rgb(Palette::BRAND_MUTED);
@@ -102,8 +102,8 @@ pub fn show(
             }
 
             let label_pos = Pos2::new(
-                logo_rect.max.x + LayoutMetrics::BRAND_ICON_GAP,
-                full_rect.center().y - 0.5,
+                (logo_rect.max.x + LayoutMetrics::BRAND_ICON_GAP).round(),
+                (full_rect.center().y - 0.5).round(),
             );
             ui.painter().text(
                 label_pos,
@@ -138,8 +138,8 @@ fn render_right_cluster(
     state: &mut HeaderState,
     is_maximized: bool,
 ) {
-    let mut cursor_x = header_rect.max.x - LayoutMetrics::RIGHT_CLUSTER_PADDING;
-    let center_y = header_rect.center().y;
+    let mut cursor_x = (header_rect.max.x - LayoutMetrics::RIGHT_CLUSTER_PADDING).round();
+    let center_y = header_rect.center().y.round();
     let header_h = header_rect.height();
 
     // Window controls from right to left: Close, Maximize/Restore, Minimize (36pt pitch).
