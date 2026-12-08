@@ -481,58 +481,21 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
                         );
                     });
 
-                    // Centered empty state
+                    // Centered empty state using the pixel-matched cloud sprite asset
                     let rem_h = ui.available_height();
-                    ui.add_space((rem_h * 0.36).max(20.0));
+                    ui.add_space((rem_h * 0.34).max(20.0));
                     ui.vertical_centered(|ui| {
-                        let (box_rect, _) =
-                            ui.allocate_exact_size(egui::vec2(60.0, 60.0), Sense::hover());
-                        ui.painter().rect_filled(
-                            box_rect,
-                            CornerRadius::same(8),
-                            egui::Color32::from_rgb(52, 54, 59),
-                        );
-                        let box_dot_col = egui::Color32::from_rgb(108, 114, 124);
-                        let box_outline = rounded_rect_points(box_rect, 8.0);
-                        draw_dotted_closed_path(ui.painter(), &box_outline, 2.6, 0.7, box_dot_col);
-
-                        let tr = box_rect.right_top();
-                        let tick_stroke = Stroke::new(1.1, egui::Color32::from_rgb(122, 128, 138));
-                        ui.painter().line_segment(
-                            [tr + egui::vec2(-3.0, -4.5), tr + egui::vec2(-3.0, -8.0)],
-                            tick_stroke,
-                        );
-                        ui.painter().line_segment(
-                            [tr + egui::vec2(2.0, -2.5), tr + egui::vec2(5.0, -5.5)],
-                            tick_stroke,
-                        );
-                        ui.painter().line_segment(
-                            [tr + egui::vec2(4.0, 2.5), tr + egui::vec2(7.5, 2.5)],
-                            tick_stroke,
-                        );
-
-                        let c = box_rect.center() + egui::vec2(0.0, 1.5);
-                        let cloud_col = egui::Color32::from_rgb(102, 104, 112);
-                        let cloud_dot_col = egui::Color32::from_rgb(130, 136, 146);
-                        ui.painter()
-                            .circle_filled(c + egui::vec2(-7.0, 2.5), 6.2, cloud_col);
-                        ui.painter()
-                            .circle_filled(c + egui::vec2(7.0, 2.5), 6.0, cloud_col);
-                        ui.painter()
-                            .circle_filled(c + egui::vec2(0.0, -3.5), 7.8, cloud_col);
-                        ui.painter().rect_filled(
-                            Rect::from_min_max(c + egui::vec2(-7.0, 1.0), c + egui::vec2(7.0, 8.7)),
-                            CornerRadius::ZERO,
-                            cloud_col,
-                        );
-                        let cloud_outline = cloud_outline_points(c);
-                        draw_dotted_closed_path(
-                            ui.painter(),
-                            &cloud_outline,
-                            2.4,
-                            0.65,
-                            cloud_dot_col,
-                        );
+                        let tex = share_empty_cloud_texture(ui.ctx());
+                        if let Some(tex) = tex {
+                            let img_size = egui::vec2(72.0, 70.0);
+                            let (img_rect, _) = ui.allocate_exact_size(img_size, Sense::hover());
+                            ui.painter().image(
+                                tex.id(),
+                                img_rect,
+                                Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
+                                egui::Color32::WHITE,
+                            );
+                        }
 
                         ui.add_space(14.0);
                         let msg = if active_tab == 0 {
@@ -565,79 +528,24 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
     }
 }
 
-/// Builds clockwise perimeter points for a rounded rectangle.
-fn rounded_rect_points(rect: Rect, radius: f32) -> Vec<Pos2> {
-    let r = radius.min(rect.width() * 0.5).min(rect.height() * 0.5);
-    let corners = [
-        (Pos2::new(rect.right() - r, rect.top() + r), -std::f32::consts::FRAC_PI_2, 0.0),
-        (Pos2::new(rect.right() - r, rect.bottom() - r), 0.0, std::f32::consts::FRAC_PI_2),
-        (Pos2::new(rect.left() + r, rect.bottom() - r), std::f32::consts::FRAC_PI_2, std::f32::consts::PI),
-        (Pos2::new(rect.left() + r, rect.top() + r), std::f32::consts::PI, std::f32::consts::PI * 1.5),
-    ];
-    let mut pts = Vec::with_capacity(28);
-    for (center, start_a, end_a) in corners {
-        for i in 0..=6 {
-            let t = i as f32 / 6.0;
-            let a = start_a + (end_a - start_a) * t;
-            pts.push(Pos2::new(center.x + r * a.cos(), center.y + r * a.sin()));
-        }
+fn share_empty_cloud_texture(ctx: &egui::Context) -> Option<egui::TextureHandle> {
+    let tex_id = egui::Id::new("share_empty_cloud_texture");
+    if let Some(existing) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(tex_id)) {
+        return Some(existing);
     }
-    pts
-}
-
-/// Builds clockwise outer contour points for the empty-state cloud silhouette.
-fn cloud_outline_points(c: Pos2) -> Vec<Pos2> {
-    let mut pts = Vec::with_capacity(32);
-    // Top hump arc (left shoulder -> apex -> right shoulder)
-    let top_c = c + egui::vec2(0.0, -3.5);
-    for i in 0..=10 {
-        let a = std::f32::consts::PI * 1.15 + (std::f32::consts::PI * 0.70) * (i as f32 / 10.0);
-        pts.push(Pos2::new(top_c.x + 7.8 * a.cos(), top_c.y + 7.8 * a.sin()));
-    }
-    // Right lobe arc down to flat bottom
-    let right_c = c + egui::vec2(7.0, 2.5);
-    for i in 0..=8 {
-        let a = -0.55 + (std::f32::consts::FRAC_PI_2 + 0.55) * (i as f32 / 8.0);
-        pts.push(Pos2::new(right_c.x + 6.0 * a.cos(), right_c.y + 6.0 * a.sin()));
-    }
-    // Flat bottom right -> left
-    pts.push(Pos2::new(c.x - 7.0, c.y + 8.7));
-    // Left lobe arc back up to top hump
-    let left_c = c + egui::vec2(-7.0, 2.5);
-    for i in 0..=8 {
-        let a = std::f32::consts::FRAC_PI_2 + (std::f32::consts::PI + 0.45) * (i as f32 / 8.0);
-        pts.push(Pos2::new(left_c.x + 6.2 * a.cos(), left_c.y + 6.2 * a.sin()));
-    }
-    pts
-}
-
-/// Places uniformly spaced dots along a closed polygon path.
-fn draw_dotted_closed_path(
-    painter: &egui::Painter,
-    pts: &[Pos2],
-    step: f32,
-    radius: f32,
-    color: egui::Color32,
-) {
-    if pts.len() < 2 {
-        return;
-    }
-    let mut accum = 0.0;
-    for i in 0..pts.len() {
-        let a = pts[i];
-        let b = pts[(i + 1) % pts.len()];
-        let seg_len = a.distance(b);
-        if seg_len <= 0.001 {
-            continue;
-        }
-        let dir = (b - a) / seg_len;
-        let mut d = if accum == 0.0 { 0.0 } else { step - accum };
-        while d <= seg_len {
-            painter.circle_filled(a + dir * d, radius, color);
-            d += step;
-        }
-        accum = (seg_len - (d - step)).max(0.0);
-    }
+    let bytes = include_bytes!("../assets/share-empty-cloud.png");
+    let icon = eframe::icon_data::from_png_bytes(bytes).ok()?;
+    let color_image = egui::ColorImage::from_rgba_unmultiplied(
+        [icon.width as usize, icon.height as usize],
+        &icon.rgba,
+    );
+    let handle = ctx.load_texture(
+        "share_empty_cloud",
+        color_image,
+        egui::TextureOptions::LINEAR,
+    );
+    ctx.data_mut(|d| d.insert_temp(tex_id, handle.clone()));
+    Some(handle)
 }
 
 /// Renders the compact Feedback / Notifications dropdown menu below the `!` icon.
