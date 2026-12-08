@@ -278,8 +278,6 @@ fn show_share_history_modal(ui: &egui::Ui, state: &mut HeaderState) {
         .fixed_pos(screen.min)
         .show(ui.ctx(), |ui| {
             let (_, resp) = ui.allocate_exact_size(screen.size(), Sense::click());
-            ui.painter()
-                .rect_filled(screen, CornerRadius::ZERO, egui::Color32::from_black_alpha(120));
             if resp.clicked() {
                 state.active_utility = None;
             }
