@@ -354,18 +354,19 @@ fn draw_popup_menu_row(ui: &mut egui::Ui, label: &str, has_submenu: bool) -> egu
     }
 
     let text_color = if resp.hovered() {
-        egui::Color32::from_rgb(245, 246, 248)
+        egui::Color32::from_rgb(248, 249, 250)
     } else {
-        egui::Color32::from_rgb(218, 221, 224)
+        egui::Color32::from_rgb(228, 230, 232)
     };
     let galley = ui.painter().layout_no_wrap(
         label.to_owned(),
         FontId::proportional(11.5),
         text_color,
     );
-    let text_y = rect.center().y - galley.size().y * 0.5;
+    let text_x = (rect.left() + 8.0).round();
+    let text_y = (rect.center().y - galley.size().y * 0.5).round();
     ui.painter()
-        .galley(Pos2::new(rect.left() + 8.0, text_y), galley, text_color);
+        .galley(Pos2::new(text_x, text_y), galley, text_color);
 
     if has_submenu {
         let cx = rect.right() - 10.0;
